@@ -1,5 +1,4 @@
 // screens/CatalogoScreen.kt
-// Pantalla principal donde el cliente ve los productos disponibles
 package myProyects.purificapp.screens
 
 import androidx.compose.foundation.layout.*
@@ -18,71 +17,170 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.tooling.preview.Preview
 import myProyects.purificapp.models.Producto
+import myProyects.purificapp.data.MockData
 
-// Usuario: Cliente
-
-// Preview
 @Preview
 @Composable
 fun CatalogoScreenPreview() {
-    // Se puede usar un NavController falso para la vista previa
     val navController = androidx.navigation.compose.rememberNavController()
     CatalogoScreen(navController = navController)
 }
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogoScreen(navController: NavController) {
-    // Lista de productos (temporal, después vendrá de base de datos)
-    val productos = listOf(
-        Producto(1, "Garrafón 20L", "Agua purificada de calidad", 25.0),
-        Producto(2, "Paquete 2 Garrafones", "Ahorra con el paquete", 48.0),
-        Producto(3, "Paquete 4 Garrafones", "Mejor precio por unidad", 92.0),
-        Producto(4, "Garrafón + Botellón 10L", "Combo especial", 40.0)
-    )
+    // ✨ Obtener solo productos activos
+    val productos = MockData.productos.filter { it.activo }
+    var showMenuDrawer by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Catálogo de Productos") },
+                title = { Text("Catalogo de Productos") },
+                navigationIcon = {
+                    IconButton(onClick = { showMenuDrawer = true }) {
+                        Icon(Icons.Default.Menu, "Menu")
+                    }
+                },
                 actions = {
-                    // IconButton en actions aparece a la derecha de la TopAppBar
                     IconButton(onClick = { navController.navigate("historial") }) {
                         Icon(Icons.Default.History, "Historial")
                     }
-                    IconButton(onClick = { navController.navigate("welcome") }) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, "Cerrar sesión")
+                    IconButton(onClick = {
+                        MockData.usuarioActual = null
+                        navController.navigate("welcome") {
+                            popUpTo("welcome") { inclusive = true }
+                        }
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.Logout, "Cerrar sesion")
                     }
                 }
             )
         }
     ) { padding ->
-        // LazyColumn es como RecyclerView - solo renderiza lo visible
-        // Perfecto para listas largas, ahorra memoria
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp) // Espacio entre items
+        if (productos.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Default.ShoppingCart,
+                        null,
+                        modifier = Modifier.size(80.dp),
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("No hay productos disponibles", fontSize = 18.sp)
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(productos) { producto ->
+                    ProductoCard(producto = producto, navController = navController)
+                }
+            }
+        }
+    }
+
+    // ✨ NUEVO: Menu lateral
+    if (showMenuDrawer) {
+        ModalBottomSheet(
+            onDismissRequest = { showMenuDrawer = false }
         ) {
-            // items() itera sobre la lista y crea un card por cada producto
-            items(productos) { producto ->
-                ProductoCard(producto = producto, navController = navController)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Text(
+                    "Menu",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+
+                MenuOption(
+                    icon = Icons.Default.Person,
+                    text = "Mi Perfil",
+                    onClick = {
+                        showMenuDrawer = false
+                        navController.navigate("perfil")
+                    }
+                )
+
+                MenuOption(
+                    icon = Icons.Default.LocationOn,
+                    text = "Mis Direcciones",
+                    onClick = {
+                        showMenuDrawer = false
+                        navController.navigate("mis_direcciones")
+                    }
+                )
+
+                MenuOption(
+                    icon = Icons.Default.History,
+                    text = "Historial de Pedidos",
+                    onClick = {
+                        showMenuDrawer = false
+                        navController.navigate("historial")
+                    }
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                MenuOption(
+                    icon = Icons.AutoMirrored.Filled.Logout,
+                    text = "Cerrar Sesion",
+                    onClick = {
+                        MockData.usuarioActual = null
+                        navController.navigate("welcome") {
+                            popUpTo("welcome") { inclusive = true }
+                        }
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(32.dp))
             }
         }
     }
 }
 
-/**
- * ProductoCard - Componente reutilizable que muestra un producto
- * @param producto: Objeto con información del producto
- * @param navController: Para navegar al hacer pedido
- */
+@Composable
+fun MenuOption(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(text, fontSize = 16.sp)
+        }
+    }
+}
+
 @Composable
 fun ProductoCard(producto: Producto, navController: NavController) {
-    // Card crea una superficie elevada con sombra
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
@@ -90,22 +188,18 @@ fun ProductoCard(producto: Producto, navController: NavController) {
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            // Row organiza elementos horizontalmente (lado a lado)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween, // Espacio entre elementos
-                verticalAlignment = Alignment.CenterVertically // Centra verticalmente
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Icono del producto
                 Icon(
                     imageVector = Icons.Default.WaterDrop,
-                    contentDescription = null, // null porque es decorativo
+                    contentDescription = null,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
 
-                // Column para nombre y descripción
-                // weight(1f) hace que ocupe todo el espacio disponible
                 Column(modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 16.dp)) {
@@ -119,11 +213,20 @@ fun ProductoCard(producto: Producto, navController: NavController) {
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
+                    // ✨ NUEVO: Mostrar stock
+                    if (producto.stock < 10) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Solo quedan ${producto.stock} disponibles",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
 
-                // Precio del producto
                 Text(
-                    text = "${producto.precio}",
+                    text = "$${"%.2f".format(producto.precio)}",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -132,15 +235,18 @@ fun ProductoCard(producto: Producto, navController: NavController) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Botón para hacer pedido
             Button(
                 onClick = {
-                    // TODO: Aquí se pasará el producto seleccionado
                     navController.navigate("pedido")
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = producto.stock > 0
             ) {
-                Text("Hacer Pedido")
+                if (producto.stock > 0) {
+                    Text("Hacer Pedido")
+                } else {
+                    Text("Agotado")
+                }
             }
         }
     }

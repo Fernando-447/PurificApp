@@ -14,15 +14,14 @@ import androidx.navigation.NavController
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.tooling.preview.Preview
+import myProyects.purificapp.data.MockData
 import myProyects.purificapp.models.Producto
 
-// Usuario: Proveedor
-
-// Preview
 @Preview
 @Composable
-fun GestionProductosScreePreview() {
+fun GestionProductosScreenPreview() {
     val navController = androidx.navigation.compose.rememberNavController()
     GestionProductosScreen(navController)
 }
@@ -30,16 +29,13 @@ fun GestionProductosScreePreview() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GestionProductosScreen(navController: NavController) {
-    val productos = listOf(
-        Producto(1, "Garrafón 20L", "Agua purificada", 25.0),
-        Producto(2, "Paquete 2 Garrafones", "Ahorra", 48.0),
-        Producto(3, "Paquete 4 Garrafones", "Mejor precio", 92.0)
-    )
+    val productos = MockData.productos
+    var showDeleteDialog by remember { mutableStateOf<Producto?>(null) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Gestión de Productos") },
+                title = { Text("Gestion de Productos") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Regresar")
@@ -48,54 +44,221 @@ fun GestionProductosScreen(navController: NavController) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { }) {
+            FloatingActionButton(
+                onClick = { navController.navigate("agregar_producto") }
+            ) {
                 Icon(Icons.Default.Add, "Agregar producto")
             }
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(productos) { producto ->
-                ProductoGestionCard(producto)
+        if (productos.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Default.Inventory,
+                        null,
+                        modifier = Modifier.size(80.dp),
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("No hay productos registrados", fontSize = 18.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(onClick = { navController.navigate("agregar_producto") }) {
+                        Icon(Icons.Default.Add, null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Agregar primer producto")
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(
+                                    "Total de productos",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                )
+                                Text(
+                                    "${productos.size}",
+                                    fontSize = 32.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    "Activos",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                )
+                                Text(
+                                    "${productos.count { it.activo }}",
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+
+                items(productos) { producto ->
+                    ProductoGestionCard(
+                        producto = producto,
+                        onEdit = {
+                            navController.navigate("editar_producto/${producto.id}")
+                        },
+                        onDelete = {
+                            showDeleteDialog = producto
+                        },
+                        onToggleEstado = {
+                            MockData.cambiarEstadoProducto(producto.id, !producto.activo)
+                        }
+                    )
+                }
             }
         }
+    }
+
+    // Dialogo de confirmacion para eliminar
+    showDeleteDialog?.let { producto ->
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = null },
+            icon = {
+                Icon(
+                    Icons.Default.Warning,
+                    null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(48.dp)
+                )
+            },
+            title = { Text("Eliminar Producto") },
+            text = {
+                Text("¿Estas seguro de eliminar '${producto.nombre}'? Esta accion no se puede deshacer.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        MockData.eliminarProducto(producto.id)
+                        showDeleteDialog = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Eliminar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 
 @Composable
-fun ProductoGestionCard(producto: Producto) {
+fun ProductoGestionCard(
+    producto: Producto,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onToggleEstado: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = if (!producto.activo) {
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            )
+        } else CardDefaults.cardColors()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = producto.nombre,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
-            Text(
-                text = producto.descripcion,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = producto.nombre,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        text = producto.descripcion,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                }
+
+                Surface(
+                    color = if (producto.activo)
+                        MaterialTheme.colorScheme.primaryContainer
+                    else
+                        MaterialTheme.colorScheme.errorContainer,
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = if (producto.activo) "Activo" else "Inactivo",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (producto.activo)
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        else
+                            MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "${producto.precio}",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Stock: 50 unidades",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "$${"%.2f".format(producto.precio)}",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Stock: ${producto.stock} unidades",
+                        fontSize = 12.sp,
+                        color = if (producto.stock < 10)
+                            MaterialTheme.colorScheme.error
+                        else
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -104,7 +267,19 @@ fun ProductoGestionCard(producto: Producto) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
-                    onClick = { },
+                    onClick = onToggleEstado,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        if (producto.activo) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(if (producto.activo) "Ocultar" else "Mostrar")
+                }
+                OutlinedButton(
+                    onClick = onEdit,
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.Edit, null, modifier = Modifier.size(18.dp))
@@ -112,7 +287,7 @@ fun ProductoGestionCard(producto: Producto) {
                     Text("Editar")
                 }
                 OutlinedButton(
-                    onClick = { },
+                    onClick = onDelete,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.error

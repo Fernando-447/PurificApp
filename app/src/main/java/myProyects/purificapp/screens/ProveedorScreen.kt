@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.tooling.preview.Preview
 import myProyects.purificapp.data.MockData
 import myProyects.purificapp.models.Pedido
+import myProyects.purificapp.models.Repartidor
 
 @Preview
 @Composable
@@ -39,6 +40,12 @@ fun ProveedorScreen(navController: NavController) {
                 actions = {
                     IconButton(onClick = { navController.navigate("gestion_productos") }) {
                         Icon(Icons.Default.Inventory, "Productos")
+                    }
+                    IconButton(onClick = { navController.navigate("gestion_repartidores") }) {
+                        Icon(Icons.Default.DirectionsCar, "Repartidores")
+                    }
+                    IconButton(onClick = { navController.navigate("perfil") }) {
+                        Icon(Icons.Default.Person, "Perfil")
                     }
                     IconButton(onClick = {
                         MockData.usuarioActual = null

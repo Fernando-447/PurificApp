@@ -384,4 +384,112 @@ object MockData {
     fun obtenerProducto(productoId: Int): Producto? {
         return productos.find { it.id == productoId }
     }
+
+    fun agregarProducto(producto: Producto): Int {
+        val nuevoProducto = producto.copy(
+            id = productos.maxOfOrNull { it.id }?.plus(1) ?: 1,
+            fechaCreacion = SimpleDateFormat("yyyy-MM-dd").format(Date())
+        )
+        productos.add(nuevoProducto)
+        return nuevoProducto.id
+    }
+
+    fun actualizarProducto(producto: Producto): Boolean {
+        val index = productos.indexOfFirst { it.id == producto.id }
+        return if (index != -1) {
+            productos[index] = producto
+            true
+        } else false
+    }
+
+    fun eliminarProducto(productoId: Int): Boolean {
+        val index = productos.indexOfFirst { it.id == productoId }
+        return if (index != -1) {
+            productos.removeAt(index)
+            true
+        } else false
+    }
+
+    fun cambiarEstadoProducto(productoId: Int, activo: Boolean): Boolean {
+        val index = productos.indexOfFirst { it.id == productoId }
+        return if (index != -1) {
+            productos[index] = productos[index].copy(activo = activo)
+            true
+        } else false
+    }
+
+    // ✨ NUEVO: CRUD de Direcciones
+    fun obtenerDireccion(direccionId: Int): Direccion? {
+        return direcciones.find { it.id == direccionId }
+    }
+
+    fun actualizarDireccion(direccion: Direccion): Boolean {
+        val index = direcciones.indexOfFirst { it.id == direccion.id }
+        return if (index != -1) {
+            direcciones[index] = direccion
+            true
+        } else false
+    }
+
+    fun eliminarDireccion(direccionId: Int): Boolean {
+        val index = direcciones.indexOfFirst { it.id == direccionId }
+        return if (index != -1) {
+            direcciones.removeAt(index)
+            true
+        } else false
+    }
+
+    fun marcarDireccionPrincipal(direccionId: Int, usuarioId: Int): Boolean {
+        // Quitar principal de todas las direcciones del usuario
+        direcciones.forEachIndexed { index, direccion ->
+            if (direccion.usuarioId == usuarioId && direccion.esPrincipal) {
+                direcciones[index] = direccion.copy(esPrincipal = false)
+            }
+        }
+
+        // Marcar la nueva como principal
+        val index = direcciones.indexOfFirst { it.id == direccionId }
+        return if (index != -1) {
+            direcciones[index] = direcciones[index].copy(esPrincipal = true)
+            true
+        } else false
+    }
+
+    // ✨ NUEVO: CRUD de Repartidores
+    fun agregarRepartidor(repartidor: Repartidor): Int {
+        val nuevoRepartidor = repartidor.copy(
+            id = repartidores.maxOfOrNull { it.id }?.plus(1) ?: 1
+        )
+        repartidores.add(nuevoRepartidor)
+        return nuevoRepartidor.id
+    }
+
+    fun obtenerRepartidor(repartidorId: Int): Repartidor? {
+        return repartidores.find { it.id == repartidorId }
+    }
+
+    fun obtenerRepartidorPorUsuario(usuarioId: Int): Repartidor? {
+        return repartidores.find { it.usuarioId == usuarioId }
+    }
+
+    fun actualizarRepartidor(repartidor: Repartidor): Boolean {
+        val index = repartidores.indexOfFirst { it.id == repartidor.id }
+        return if (index != -1) {
+            repartidores[index] = repartidor
+            true
+        } else false
+    }
+
+    // ✨ NUEVO: Actualizar usuario
+    fun actualizarUsuario(usuario: Usuario): Boolean {
+        val index = usuarios.indexOfFirst { it.id == usuario.id }
+        return if (index != -1) {
+            usuarios[index] = usuario
+            // Actualizar también usuarioActual si es el mismo
+            if (usuarioActual?.id == usuario.id) {
+                usuarioActual = usuario
+            }
+            true
+        } else false
+    }
 }
