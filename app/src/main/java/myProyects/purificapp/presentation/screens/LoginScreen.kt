@@ -19,16 +19,16 @@ import myProyects.purificapp.presentation.viewmodels.AuthUiState
 @Composable
 fun LoginScreen(
     navController: NavController,
-    viewModel: AuthViewModel = viewModel() // ✨ Inyección de ViewModel
+    viewModel: AuthViewModel = viewModel() // Inyección de ViewModel
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    // ✨ Observar el estado del ViewModel
+    // Observar el estado del ViewModel
     val uiState by viewModel.uiState.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
 
-    // ✨ Manejar navegación cuando hay éxito
+    // Manejar navegación cuando hay éxito
     LaunchedEffect(uiState) {
         if (uiState is AuthUiState.Success) {
             val usuario = (uiState as AuthUiState.Success).usuario

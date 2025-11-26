@@ -8,10 +8,9 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    // IMPORTANTE: Cambia según tu configuración
     // Emulador Android: usa 10.0.2.2
     // Dispositivo físico: usa la IP de tu PC (ej: 192.168.1.100)
-    private const val BASE_URL = "http://10.0.2.2:8080/api/"
+    private const val BASE_URL = "https://thiolic-mavis-faunal.ngrok-free.dev/api/"
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY

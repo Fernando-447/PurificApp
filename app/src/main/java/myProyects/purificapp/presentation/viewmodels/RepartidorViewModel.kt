@@ -1,4 +1,3 @@
-// presentation/viewmodels/RepartidorViewModel.kt
 package myProyects.purificapp.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
@@ -9,38 +8,45 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import myProyects.purificapp.data.repository.PedidoRepository
 import myProyects.purificapp.data.repository.RepartidorRepository
-import myProyects.purificapp.data.models.Pedido
-import myProyects.purificapp.data.models.Repartidor
+import myProyects.purificapp.data.repository.UsuarioRepository
+import myProyects.purificapp.data.repository.DireccionRepository
+import myProyects.purificapp.data.models.*
 
 /**
  * ViewModel para el panel de repartidor
+ * ✅ COMPLETO con todos los caches
  */
 class RepartidorViewModel(
     private val pedidoRepository: PedidoRepository = PedidoRepository(),
-    private val repartidorRepository: RepartidorRepository = RepartidorRepository()
+    private val repartidorRepository: RepartidorRepository = RepartidorRepository(),
+    private val usuarioRepository: UsuarioRepository = UsuarioRepository(),
+    private val direccionRepository: DireccionRepository = DireccionRepository()
 ) : ViewModel() {
 
-    // Estado de UI
     private val _uiState = MutableStateFlow<RepartidorUiState>(RepartidorUiState.Loading)
     val uiState: StateFlow<RepartidorUiState> = _uiState.asStateFlow()
 
-    // Información del repartidor
     private val _repartidor = MutableStateFlow<Repartidor?>(null)
     val repartidor: StateFlow<Repartidor?> = _repartidor.asStateFlow()
 
-    // Pedidos asignados
     private val _pedidosAsignados = MutableStateFlow<List<Pedido>>(emptyList())
     val pedidosAsignados: StateFlow<List<Pedido>> = _pedidosAsignados.asStateFlow()
 
-    /**
-     * Carga los datos del repartidor
-     */
+    // ✅ CACHES
+    private val _usuariosCache = MutableStateFlow<Map<Int, Usuario>>(emptyMap())
+    val usuariosCache: StateFlow<Map<Int, Usuario>> = _usuariosCache.asStateFlow()
+
+    private val _direccionesCache = MutableStateFlow<Map<Int, Direccion>>(emptyMap())
+    val direccionesCache: StateFlow<Map<Int, Direccion>> = _direccionesCache.asStateFlow()
+
+    private val _detallesCache = MutableStateFlow<Map<Int, List<DetallePedido>>>(emptyMap())
+    val detallesCache: StateFlow<Map<Int, List<DetallePedido>>> = _detallesCache.asStateFlow()
+
     fun cargarDatos(usuarioId: Int) {
         viewModelScope.launch {
             _uiState.value = RepartidorUiState.Loading
 
             try {
-                // Cargar información del repartidor
                 val rep = repartidorRepository.obtenerRepartidorPorUsuario(usuarioId)
                 _repartidor.value = rep
 
@@ -49,31 +55,58 @@ class RepartidorViewModel(
                     return@launch
                 }
 
-                // Simular delay
                 kotlinx.coroutines.delay(300)
 
-                // Cargar pedidos asignados
                 val pedidos = pedidoRepository.obtenerPedidosActivosRepartidor(usuarioId)
                 _pedidosAsignados.value = pedidos
+
+                // ✅ Cargar todos los datos relacionados
+                cargarDatosRelacionados(pedidos)
 
                 _uiState.value = RepartidorUiState.Success
 
             } catch (e: Exception) {
+                e.printStackTrace()
                 _uiState.value = RepartidorUiState.Error("Error al cargar datos: ${e.message}")
             }
         }
     }
 
     /**
-     * Marca un pedido como entregado
+     * ✅ NUEVO: Carga todos los datos relacionados
      */
+    private suspend fun cargarDatosRelacionados(pedidos: List<Pedido>) {
+        val usuariosIds = pedidos.map { it.clienteId }.distinct()
+        val direccionesIds = pedidos.map { it.direccionId }.distinct()
+
+        // Cargar usuarios
+        val usuariosMap = usuarioRepository.obtenerUsuarios(usuariosIds)
+        _usuariosCache.value = usuariosMap
+
+        // Cargar direcciones
+        val direccionesMap = mutableMapOf<Int, Direccion>()
+        direccionesIds.forEach { id ->
+            direccionRepository.obtenerDireccion(id)?.let { dir ->
+                direccionesMap[id] = dir
+            }
+        }
+        _direccionesCache.value = direccionesMap
+
+        // Cargar detalles
+        val detallesMap = mutableMapOf<Int, List<DetallePedido>>()
+        pedidos.forEach { pedido ->
+            val detalles = pedidoRepository.obtenerDetallesPedido(pedido.id)
+            detallesMap[pedido.id] = detalles
+        }
+        _detallesCache.value = detallesMap
+    }
+
     fun marcarComoEntregado(pedidoId: Int, observaciones: String = "") {
         viewModelScope.launch {
             try {
                 val obs = observaciones.ifEmpty { "Entregado exitosamente" }
                 pedidoRepository.marcarComoEntregado(pedidoId, obs)
 
-                // Recargar datos
                 _repartidor.value?.let { rep ->
                     cargarDatos(rep.usuarioId)
                 }
@@ -81,23 +114,18 @@ class RepartidorViewModel(
                 _uiState.value = RepartidorUiState.PedidoEntregado
 
             } catch (e: Exception) {
+                e.printStackTrace()
                 _uiState.value = RepartidorUiState.Error("Error al marcar como entregado: ${e.message}")
             }
         }
     }
 
-    /**
-     * Recarga los datos
-     */
     fun recargar() {
         _repartidor.value?.let { rep ->
             cargarDatos(rep.usuarioId)
         }
     }
 
-    /**
-     * Obtiene estadísticas del repartidor
-     */
     fun obtenerEstadisticas(): RepartidorEstadisticas? {
         val rep = _repartidor.value ?: return null
 
@@ -109,17 +137,24 @@ class RepartidorViewModel(
         )
     }
 
-    /**
-     * Resetea el estado después de entregar
-     */
     fun resetUiState() {
         _uiState.value = RepartidorUiState.Success
     }
+
+    // ✅ FUNCIONES DE ACCESO
+    fun obtenerUsuario(usuarioId: Int): Usuario? {
+        return _usuariosCache.value[usuarioId]
+    }
+
+    fun obtenerDireccion(direccionId: Int): Direccion? {
+        return _direccionesCache.value[direccionId]
+    }
+
+    fun obtenerDetalles(pedidoId: Int): List<DetallePedido> {
+        return _detallesCache.value[pedidoId] ?: emptyList()
+    }
 }
 
-/**
- * Estados de UI del repartidor
- */
 sealed class RepartidorUiState {
     object Loading : RepartidorUiState()
     object Success : RepartidorUiState()
@@ -127,9 +162,6 @@ sealed class RepartidorUiState {
     data class Error(val message: String) : RepartidorUiState()
 }
 
-/**
- * Estadísticas del repartidor
- */
 data class RepartidorEstadisticas(
     val pedidosCompletados: Int,
     val pedidosPendientes: Int,

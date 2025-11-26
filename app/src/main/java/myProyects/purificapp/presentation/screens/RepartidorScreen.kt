@@ -18,8 +18,11 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import myProyects.purificapp.data.local.MockData
+import myProyects.purificapp.data.models.DetallePedido
+import myProyects.purificapp.data.models.Direccion
 import myProyects.purificapp.data.repository.AuthRepository
 import myProyects.purificapp.data.models.Pedido
+import myProyects.purificapp.data.models.Usuario
 import myProyects.purificapp.presentation.viewmodels.RepartidorViewModel
 import myProyects.purificapp.presentation.viewmodels.RepartidorUiState
 
@@ -202,7 +205,10 @@ fun RepartidorScreen(
                                 },
                                 onVerDetalle = {
                                     navController.navigate("detalle_pedido/${pedido.id}")
-                                }
+                                },
+                                obtenerUsuario = { id -> viewModel.obtenerUsuario(id) },
+                                obtenerDireccion = { id -> viewModel.obtenerDireccion(id) },
+                                obtenerDetalles = { id -> viewModel.obtenerDetalles(id) }
                             )
                         }
                     }
@@ -216,11 +222,15 @@ fun RepartidorScreen(
 fun PedidoEntregaCard(
     pedido: Pedido,
     onMarcarEntregado: () -> Unit,
-    onVerDetalle: () -> Unit
+    onVerDetalle: () -> Unit,
+    obtenerUsuario: (Int) -> Usuario?,
+    obtenerDireccion: (Int) -> Direccion?,
+    obtenerDetalles: (Int) -> List<DetallePedido>
 ) {
-    val cliente = MockData.usuarios.find { it.id == pedido.clienteId }
-    val direccion = MockData.direcciones.find { it.id == pedido.direccionId }
-    val detalles = MockData.obtenerDetallesPedido(pedido.id)
+
+    val cliente = obtenerUsuario(pedido.clienteId)
+    val direccion = obtenerDireccion(pedido.direccionId)
+    val detalles = obtenerDetalles(pedido.id)
     val cantidadTotal = detalles.sumOf { it.cantidad }
 
     var showConfirmDialog by remember { mutableStateOf(false) }
@@ -386,7 +396,9 @@ fun PedidoEntregaCard(
                 )
             },
             title = { Text("Confirmar entrega") },
-            text = { Text("¿Confirmas que el pedido #${pedido.id} ha sido entregado exitosamente al cliente?") },
+            text = {
+                Text("¿Confirmas que el pedido #${pedido.id} ha sido entregado exitosamente al cliente?")
+            },
             confirmButton = {
                 Button(
                     onClick = {

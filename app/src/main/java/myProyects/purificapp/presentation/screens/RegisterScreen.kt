@@ -1,6 +1,5 @@
 package myProyects.purificapp.presentation.screens
 
-import android.util.Patterns
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,30 +15,51 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation.compose.rememberNavController
-import myProyects.purificapp.data.local.MockData
-import myProyects.purificapp.data.models.Usuario
-import java.text.SimpleDateFormat
-import java.util.Date
-
-@Preview
-@Composable
-fun RegisterScreenPreview() {
-    val navController = rememberNavController()
-    RegisterScreen(navController)
-}
+import androidx.lifecycle.viewmodel.compose.viewModel
+import myProyects.purificapp.presentation.viewmodels.AuthViewModel
+import myProyects.purificapp.presentation.viewmodels.AuthUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RegisterScreen(navController: NavController) {
+fun RegisterScreen(
+    navController: NavController,
+    viewModel: AuthViewModel = viewModel() // ✅ Usar ViewModel
+) {
     var nombre by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var telefono by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var errorMessage by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
+
+    // ✅ Observar el estado del ViewModel
+    val uiState by viewModel.uiState.collectAsState()
+
+    // ✅ Manejar navegación cuando hay éxito
+    LaunchedEffect(uiState) {
+        if (uiState is AuthUiState.Success) {
+            val usuario = (uiState as AuthUiState.Success).usuario
+
+            when (usuario.tipoUsuario) {
+                "cliente" -> {
+                    navController.navigate("seleccionar_purificadora") {
+                        popUpTo("welcome") { inclusive = true }
+                    }
+                }
+                "proveedor" -> {
+                    navController.navigate("proveedor") {
+                        popUpTo("welcome") { inclusive = true }
+                    }
+                }
+                "repartidor" -> {
+                    navController.navigate("repartidor") {
+                        popUpTo("welcome") { inclusive = true }
+                    }
+                }
+            }
+
+            viewModel.resetUiState()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -62,7 +82,7 @@ fun RegisterScreen(navController: NavController) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            // ✨ Icono de cliente
+            // Icono de cliente
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -94,7 +114,7 @@ fun RegisterScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // ✨ Información sobre registro de repartidores
+            // Información sobre registro de repartidores
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -125,12 +145,13 @@ fun RegisterScreen(navController: NavController) {
                 value = nombre,
                 onValueChange = {
                     nombre = it
-                    errorMessage = ""
+                    viewModel.resetUiState()
                 },
                 label = { Text("Nombre completo") },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading,
-                leadingIcon = { Icon(Icons.Default.Person, null) }
+                enabled = uiState !is AuthUiState.Loading,
+                leadingIcon = { Icon(Icons.Default.Person, null) },
+                isError = uiState is AuthUiState.Error && nombre.isEmpty()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -139,12 +160,13 @@ fun RegisterScreen(navController: NavController) {
                 value = email,
                 onValueChange = {
                     email = it
-                    errorMessage = ""
+                    viewModel.resetUiState()
                 },
                 label = { Text("Correo electrónico") },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading,
-                leadingIcon = { Icon(Icons.Default.Email, null) }
+                enabled = uiState !is AuthUiState.Loading,
+                leadingIcon = { Icon(Icons.Default.Email, null) },
+                isError = uiState is AuthUiState.Error && email.isEmpty()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -154,14 +176,15 @@ fun RegisterScreen(navController: NavController) {
                 onValueChange = {
                     if (it.length <= 10 && it.all { char -> char.isDigit() }) {
                         telefono = it
-                        errorMessage = ""
+                        viewModel.resetUiState()
                     }
                 },
                 label = { Text("Teléfono") },
                 placeholder = { Text("10 dígitos") },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading,
-                leadingIcon = { Icon(Icons.Default.Phone, null) }
+                enabled = uiState !is AuthUiState.Loading,
+                leadingIcon = { Icon(Icons.Default.Phone, null) },
+                isError = uiState is AuthUiState.Error && telefono.length != 10
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -170,14 +193,15 @@ fun RegisterScreen(navController: NavController) {
                 value = password,
                 onValueChange = {
                     password = it
-                    errorMessage = ""
+                    viewModel.resetUiState()
                 },
                 label = { Text("Contraseña") },
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = PasswordVisualTransformation(),
-                enabled = !isLoading,
+                enabled = uiState !is AuthUiState.Loading,
                 leadingIcon = { Icon(Icons.Default.Lock, null) },
-                supportingText = { Text("Mínimo 6 caracteres") }
+                supportingText = { Text("Mínimo 6 caracteres") },
+                isError = uiState is AuthUiState.Error && password.length < 6
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -186,19 +210,21 @@ fun RegisterScreen(navController: NavController) {
                 value = confirmPassword,
                 onValueChange = {
                     confirmPassword = it
-                    errorMessage = ""
+                    viewModel.resetUiState()
                 },
                 label = { Text("Confirmar contraseña") },
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = PasswordVisualTransformation(),
-                enabled = !isLoading,
-                leadingIcon = { Icon(Icons.Default.Lock, null) }
+                enabled = uiState !is AuthUiState.Loading,
+                leadingIcon = { Icon(Icons.Default.Lock, null) },
+                isError = uiState is AuthUiState.Error && password != confirmPassword
             )
 
-            if (errorMessage.isNotEmpty()) {
+            // ✅ Mostrar mensaje de error
+            if (uiState is AuthUiState.Error) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = errorMessage,
+                    text = (uiState as AuthUiState.Error).message,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -208,56 +234,15 @@ fun RegisterScreen(navController: NavController) {
 
             Button(
                 onClick = {
-                    when {
-                        nombre.isEmpty() || email.isEmpty() || telefono.isEmpty() ||
-                                password.isEmpty() || confirmPassword.isEmpty() -> {
-                            errorMessage = "Por favor completa todos los campos"
-                        }
-                        telefono.length != 10 -> {
-                            errorMessage = "El teléfono debe tener 10 dígitos"
-                        }
-                        password.length < 6 -> {
-                            errorMessage = "La contraseña debe tener al menos 6 caracteres"
-                        }
-                        password != confirmPassword -> {
-                            errorMessage = "Las contraseñas no coinciden"
-                        }
-                        !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> {
-                            errorMessage = "Correo electrónico inválido"
-                        }
-                        else -> {
-                            isLoading = true
-
-                            val nuevoUsuario = Usuario(
-                                nombre = nombre,
-                                email = email,
-                                telefono = telefono,
-                                password = password,
-                                tipoUsuario = "cliente",
-                                fechaRegistro = SimpleDateFormat("yyyy-MM-dd").format(Date())
-                            )
-
-                            val registroExitoso = MockData.registrarUsuario(nuevoUsuario)
-
-                            if (registroExitoso) {
-                                MockData.usuarioActual = MockData.usuarios.last()
-
-                                navController.navigate("seleccionar_purificadora") {
-                                    popUpTo("welcome") { inclusive = true }
-                                }
-                            } else {
-                                errorMessage = "El correo ya está registrado"
-                                isLoading = false
-                            }
-                        }
-                    }
+                    // ✅ Usar ViewModel en lugar de MockData
+                    viewModel.register(nombre, email, telefono, password, confirmPassword)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                enabled = !isLoading
+                enabled = uiState !is AuthUiState.Loading
             ) {
-                if (isLoading) {
+                if (uiState is AuthUiState.Loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
                         color = MaterialTheme.colorScheme.onPrimary

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import myProyects.purificapp.data.local.MockData
 import myProyects.purificapp.data.models.Repartidor
+import myProyects.purificapp.data.models.Usuario
 import myProyects.purificapp.presentation.viewmodels.GestionRepartidoresViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -138,7 +139,10 @@ fun GestionRepartidoresScreen(
                 }
 
                 items(repartidores) { repartidor ->
-                    RepartidorCard(repartidor)
+                    RepartidorCard(
+                        repartidor = repartidor,
+                        obtenerUsuario = { id -> viewModel.obtenerUsuario(id) }
+                    )
                 }
             }
         }
@@ -146,9 +150,16 @@ fun GestionRepartidoresScreen(
 }
 
 @Composable
-fun RepartidorCard(repartidor: Repartidor) {
-    val usuario = MockData.usuarios.find { it.id == repartidor.usuarioId }
-    val pedidosActivos = MockData.obtenerPedidosActivosRepartidor(repartidor.usuarioId)
+fun RepartidorCard(
+    repartidor: Repartidor,
+    obtenerUsuario: (Int) -> Usuario?
+) {
+    // ✅ USAR FUNCIÓN EN LUGAR DE MockData
+    val usuario = obtenerUsuario(repartidor.usuarioId)
+
+    // ⚠️ Esto es opcional - puedes comentarlo si no lo necesitas mostrar
+    // Para obtener pedidos activos del repartidor, necesitarías cargarlos en el ViewModel
+    // val pedidosActivos = viewModel.obtenerPedidosActivos(repartidor.usuarioId)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -237,6 +248,9 @@ fun RepartidorCard(repartidor: Repartidor) {
                 }
             }
 
+            // ✅ OPCIONAL: Mostrar pedidos activos
+            // Si quieres mostrar esto, necesitas agregarlo al ViewModel
+            /*
             if (pedidosActivos.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Card(
@@ -265,6 +279,7 @@ fun RepartidorCard(repartidor: Repartidor) {
                     }
                 }
             }
+            */
         }
     }
 }

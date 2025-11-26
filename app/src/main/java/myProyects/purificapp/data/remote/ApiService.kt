@@ -26,7 +26,11 @@ interface ApiService {
         @Body body: Map<String, String>
     ): Response<ApiResponse<Unit>>
 
-    // Agregar en la sección AUTH, después de updateUsuario:
+    @PATCH("auth/usuario/{id}/password")
+    suspend fun cambiarPassword(
+        @Path("id") id: Int,
+        @Body body: Map<String, String>
+    ): Response<ApiResponse<Unit>>
 
     @GET("auth/usuario/email/{email}")
     suspend fun obtenerUsuarioPorEmail(@Path("email") email: String): Response<Usuario>
@@ -148,6 +152,14 @@ interface ApiService {
 
     @GET("repartidores/usuario/{id}")
     suspend fun getRepartidorByUsuario(@Path("id") id: Int): Response<Repartidor>
+
+    // ========== ESTADÍSTICAS ==========
+
+    @GET("estadisticas/purificadora/{id}")
+    suspend fun getEstadisticasPurificadora(@Path("id") id: Int): Response<EstadisticasProveedor>
+
+    @GET("estadisticas/repartidores/{purificadoraId}")
+    suspend fun getRendimientoRepartidores(@Path("purificadoraId") id: Int): Response<List<RepartidorRendimiento>>
 }
 
 // ========== MODELOS AUXILIARES ==========

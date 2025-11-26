@@ -15,13 +15,20 @@ import androidx.navigation.NavController
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Storefront
-import myProyects.purificapp.data.local.MockData
+import androidx.lifecycle.viewmodel.compose.viewModel
 import myProyects.purificapp.data.models.Purificadora
+import myProyects.purificapp.presentation.viewmodels.SeleccionarPurificadoraViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SeleccionarPurificadoraScreen(navController: NavController) {
-    val purificadoras = MockData.obtenerPurificadorasActivas()
+fun SeleccionarPurificadoraScreen(
+    navController: NavController,
+    viewModel: SeleccionarPurificadoraViewModel = viewModel()
+) {
+    // Observar estados del ViewModel
+    val isLoading by viewModel.isLoading.collectAsState()
+    val purificadoras by viewModel.purificadoras.collectAsState()
+    val error by viewModel.error.collectAsState()
 
     Scaffold(
         topBar = {
@@ -71,39 +78,78 @@ fun SeleccionarPurificadoraScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (purificadoras.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Outlined.Storefront,
-                            null,
-                            modifier = Modifier.size(80.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("No hay purificadoras disponibles", fontSize = 18.sp)
+            // ✅ Manejar estados
+            when {
+                isLoading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
                     }
                 }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(purificadoras) { purificadora ->
-                        PurificadoraCard(
-                            purificadora = purificadora,
-                            onClick = {
-                                // ✨ Guardar selección
-                                MockData.purificadoraSeleccionada = purificadora.id
 
-                                // Navegar al catálogo
-                                navController.navigate("catalogo/${purificadora.id}") {
-                                    popUpTo("seleccionar_purificadora") { inclusive = true }
-                                }
+                error != null -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                Icons.Default.Error,
+                                null,
+                                modifier = Modifier.size(64.dp),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                error ?: "Error desconocido",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(onClick = { viewModel.cargarPurificadoras() }) {
+                                Text("Reintentar")
                             }
-                        )
+                        }
+                    }
+                }
+
+                purificadoras.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                Icons.Outlined.Storefront,
+                                null,
+                                modifier = Modifier.size(80.dp),
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text("No hay purificadoras disponibles", fontSize = 18.sp)
+                        }
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(purificadoras) { purificadora ->
+                            PurificadoraCard(
+                                purificadora = purificadora,
+                                onClick = {
+                                    // ✅ Usar ViewModel en lugar de MockData
+                                    viewModel.seleccionarPurificadora(purificadora.id)
+
+                                    // Navegar al catálogo
+                                    navController.navigate("catalogo/${purificadora.id}") {
+                                        popUpTo("seleccionar_purificadora") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
             }

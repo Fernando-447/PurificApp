@@ -14,30 +14,32 @@ import androidx.navigation.NavController
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation.compose.rememberNavController
-import myProyects.purificapp.data.local.MockData
-
-@Preview
-@Composable
-fun DetallePedidoScreenPreview() {
-    val navController = rememberNavController()
-    DetallePedidoScreen(navController, 1)
-}
+import androidx.lifecycle.viewmodel.compose.viewModel
+import myProyects.purificapp.data.repository.AuthRepository
+import myProyects.purificapp.presentation.viewmodels.DetallePedidoViewModel
+import myProyects.purificapp.presentation.viewmodels.DetallePedidoUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetallePedidoScreen(
     navController: NavController,
-    pedidoId: Int
+    pedidoId: Int,
+    viewModel: DetallePedidoViewModel = viewModel(),
+    authRepository: AuthRepository = AuthRepository()
 ) {
-    val pedido = MockData.pedidos.find { it.id == pedidoId }
-    val cliente = pedido?.let { MockData.usuarios.find { u -> u.id == it.clienteId } }
-    val direccion = pedido?.let { MockData.direcciones.find { d -> d.id == it.direccionId } }
-    val detalles = MockData.obtenerDetallesPedido(pedidoId)
-    val historial = MockData.obtenerHistorialPedido(pedidoId)
-    val repartidor = pedido?.repartidorId?.let {
-        MockData.usuarios.find { u -> u.id == it }
+    // Observar estados del ViewModel
+    val uiState by viewModel.uiState.collectAsState()
+    val pedido by viewModel.pedido.collectAsState()
+    val direccion by viewModel.direccion.collectAsState()
+    val detalles by viewModel.detalles.collectAsState()
+    val historial by viewModel.historial.collectAsState()
+
+    // Obtener usuario actual
+    val usuario = authRepository.getCurrentUser()
+
+    // Cargar datos al iniciar
+    LaunchedEffect(pedidoId) {
+        viewModel.cargarPedido(pedidoId)
     }
 
     Scaffold(
@@ -52,378 +54,397 @@ fun DetallePedidoScreen(
             )
         }
     ) { padding ->
-        if (pedido == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Default.Error,
-                        null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Pedido no encontrado", fontSize = 18.sp)
+        when (uiState) {
+            is DetallePedidoUiState.Loading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Estado del pedido
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = when (pedido.estado) {
-                            "Pendiente" -> MaterialTheme.colorScheme.tertiaryContainer
-                            "En proceso" -> MaterialTheme.colorScheme.primaryContainer
-                            "Entregado" -> MaterialTheme.colorScheme.secondaryContainer
-                            else -> MaterialTheme.colorScheme.surfaceVariant
-                        }
-                    )
+
+            is DetallePedidoUiState.Error -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                "Pedido #${pedido.id}",
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                pedido.fechaPedido,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                            )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Default.Error,
+                            null,
+                            modifier = Modifier.size(64.dp),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            (uiState as DetallePedidoUiState.Error).message,
+                            fontSize = 18.sp,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = { viewModel.recargar(pedidoId) }) {
+                            Text("Reintentar")
                         }
-                        Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                            shape = MaterialTheme.shapes.medium
+                    }
+                }
+            }
+
+            is DetallePedidoUiState.Success -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(16.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Estado del pedido
+                    pedido?.let { p ->
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = when (p.estado) {
+                                    "Pendiente" -> MaterialTheme.colorScheme.tertiaryContainer
+                                    "En proceso" -> MaterialTheme.colorScheme.primaryContainer
+                                    "Entregado" -> MaterialTheme.colorScheme.secondaryContainer
+                                    else -> MaterialTheme.colorScheme.surfaceVariant
+                                }
+                            )
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = when (pedido.estado) {
-                                        "Pendiente" -> Icons.Default.Schedule
-                                        "En proceso" -> Icons.Default.LocalShipping
-                                        "Entregado" -> Icons.Default.CheckCircle
-                                        else -> Icons.Default.Info
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    pedido.estado,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Información del cliente
-                Card {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.Person,
-                                null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                "Información del Cliente",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                        HorizontalDivider()
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        InfoRow("Nombre", cliente?.nombre ?: "N/A")
-                        Spacer(modifier = Modifier.height(8.dp))
-                        InfoRow("Teléfono", cliente?.telefono ?: "N/A")
-                        Spacer(modifier = Modifier.height(8.dp))
-                        InfoRow("Email", cliente?.email ?: "N/A")
-                    }
-                }
-
-// Dirección de entrega
-                Card {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.LocationOn,
-                                null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                "Dirección de Entrega",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                        HorizontalDivider()
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                            direccion?.calleNumero ?: "N/A",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text("Col. ${direccion?.colonia ?: "N/A"}")
-                        Text("${direccion?.ciudad ?: "N/A"}, CP ${direccion?.codigoPostal ?: "N/A"}")
-
-                        if (!direccion?.referencia.isNullOrEmpty()) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "Referencias:",
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp
-                            )
-                            Text(
-                                direccion?.referencia ?: "",
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                            )
-                        }
-
-                        if (pedido.referenciasAdicionales.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "Referencias adicionales:",
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp
-                            )
-                            Text(
-                                pedido.referenciasAdicionales,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                            )
-                        }
-                    }
-                }
-
-                // Repartidor asignado (si existe)
-                if (repartidor != null) {
-                    Card {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.DirectionsCar,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    "Repartidor Asignado",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider()
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            InfoRow("Nombre", repartidor.nombre)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            InfoRow("Teléfono", repartidor.telefono)
-                        }
-                    }
-                }
-
-                // Productos del pedido
-                Card {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.WaterDrop,
-                                null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                "Productos",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                        HorizontalDivider()
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        detalles.forEach { detalle ->
-                            val producto = MockData.obtenerProducto(detalle.productoId)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column {
                                     Text(
-                                        producto?.nombre ?: "Producto ${detalle.productoId}",
-                                        fontWeight = FontWeight.Medium
+                                        "Pedido #${p.id}",
+                                        fontSize = 24.sp,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        "Cantidad: ${detalle.cantidad} x $${detalle.precioUnitario}",
+                                        p.fechaPedido,
                                         fontSize = 14.sp,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                     )
                                 }
-                                Text(
-                                    "$${"%.2f".format(detalle.subTotal)}",
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            if (detalle != detalles.last()) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                HorizontalDivider()
-                                Spacer(modifier = Modifier.height(12.dp))
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                        HorizontalDivider(thickness = 2.dp)
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "TOTAL",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "$${"%.2f".format(pedido.total)}",
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-
-                // Historial de cambios
-                if (historial.isNotEmpty()) {
-                    Card {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.History,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    "Historial de Estados",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider()
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            historial.forEach { cambio ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.Top
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surface,
+                                    shape = MaterialTheme.shapes.medium
                                 ) {
-                                    Icon(
-                                        imageVector = when (cambio.estadoNuevo) {
-                                            "Pendiente" -> Icons.Default.Schedule
-                                            "En proceso" -> Icons.Default.LocalShipping
-                                            "Entregado" -> Icons.Default.CheckCircle
-                                            "Cancelado" -> Icons.Default.Cancel
-                                            else -> Icons.Default.Circle
-                                        },
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            cambio.estadoNuevo,
-                                            fontWeight = FontWeight.Bold
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = when (p.estado) {
+                                                "Pendiente" -> Icons.Default.Schedule
+                                                "En proceso" -> Icons.Default.LocalShipping
+                                                "Entregado" -> Icons.Default.CheckCircle
+                                                else -> Icons.Default.Info
+                                            },
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                            tint = MaterialTheme.colorScheme.primary
                                         )
-                                        if (cambio.observaciones.isNotEmpty()) {
-                                            Text(
-                                                cambio.observaciones,
-                                                fontSize = 14.sp,
-                                                color = MaterialTheme.colorScheme.onSurface.copy(
-                                                    alpha = 0.7f
-                                                )
-                                            )
-                                        }
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            cambio.fechaCambio,
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                            p.estado,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 16.sp
                                         )
                                     }
                                 }
-                                if (cambio != historial.last()) {
-                                    Spacer(modifier = Modifier.height(12.dp))
+                            }
+                        }
+                    }
+
+                    // Información del cliente (usuario actual)
+                    usuario?.let { u ->
+                        Card {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.Person,
+                                        null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        "Información del Cliente",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+                                HorizontalDivider()
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                InfoRow1("Nombre", u.nombre)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                InfoRow1("Teléfono", u.telefono)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                InfoRow1("Email", u.email)
+                            }
+                        }
+                    }
+
+                    // Dirección de entrega
+                    direccion?.let { dir ->
+                        Card {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.LocationOn,
+                                        null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        "Dirección de Entrega",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+                                HorizontalDivider()
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Text(
+                                    dir.calleNumero,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text("Col. ${dir.colonia}")
+                                Text("${dir.ciudad}, CP ${dir.codigoPostal}")
+
+                                if (dir.referencia.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        "Referencias:",
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp
+                                    )
+                                    Text(
+                                        dir.referencia,
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                    )
+                                }
+
+                                pedido?.let { p ->
+                                    if (p.referenciasAdicionales.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            "Referencias adicionales:",
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 14.sp
+                                        )
+                                        Text(
+                                            p.referenciasAdicionales,
+                                            fontSize = 14.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                // Tiempo estimado (solo si no está entregado)
-                if (pedido.estado != "Entregado") {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Schedule, null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                "Tiempo estimado: ${pedido.tiempoEspera} minutos",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                    // Productos del pedido
+                    if (detalles.isNotEmpty()) {
+                        Card {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.WaterDrop,
+                                        null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        "Productos",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+                                HorizontalDivider()
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                detalles.forEach { detalle ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                viewModel.obtenerNombreProducto(detalle.productoId),
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Text(
+                                                "Cantidad: ${detalle.cantidad} x $${detalle.precioUnitario}",
+                                                fontSize = 14.sp,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                            )
+                                        }
+                                        Text(
+                                            "$${"%.2f".format(detalle.subTotal)}",
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    if (detalle != detalles.last()) {
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        HorizontalDivider()
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+                                HorizontalDivider(thickness = 2.dp)
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                pedido?.let { p ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            "TOTAL",
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            "$${"%.2f".format(p.total)}",
+                                            fontSize = 24.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Historial de cambios (si hay)
+                    if (historial.isNotEmpty()) {
+                        Card {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.History,
+                                        null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        "Historial de Estados",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+                                HorizontalDivider()
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                historial.forEach { cambio ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.Top
+                                    ) {
+                                        Icon(
+                                            imageVector = when (cambio.estadoNuevo) {
+                                                "Pendiente" -> Icons.Default.Schedule
+                                                "En proceso" -> Icons.Default.LocalShipping
+                                                "Entregado" -> Icons.Default.CheckCircle
+                                                "Cancelado" -> Icons.Default.Cancel
+                                                else -> Icons.Default.Circle
+                                            },
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                cambio.estadoNuevo,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (cambio.observaciones.isNotEmpty()) {
+                                                Text(
+                                                    cambio.observaciones,
+                                                    fontSize = 14.sp,
+                                                    color = MaterialTheme.colorScheme.onSurface.copy(
+                                                        alpha = 0.7f
+                                                    )
+                                                )
+                                            }
+                                            Text(
+                                                cambio.fechaCambio,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                            )
+                                        }
+                                    }
+                                    if (cambio != historial.last()) {
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Tiempo estimado (solo si no está entregado)
+                    pedido?.let { p ->
+                        if (p.estado != "Entregado") {
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.Schedule, null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        "Tiempo estimado: ${p.tiempoEspera} minutos",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+fun InfoRow1(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, fontWeight = FontWeight.Bold)
+        Text(text = value)
     }
 }

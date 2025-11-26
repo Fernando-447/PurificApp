@@ -29,8 +29,8 @@ fun PedidoScreen(
     purificadoraId: Int,
     viewModel: PedidoViewModel = viewModel()
 ) {
-    val usuario = MockData.usuarioActual
-    val purificadora = MockData.obtenerPurificadora(purificadoraId)
+    val usuario = MockData.usuarioActual  // Mantener (sesión local)
+    val purificadora by viewModel.purificadora.collectAsState()
 
     val uiState by viewModel.uiState.collectAsState()
     val direcciones by viewModel.direcciones.collectAsState()
@@ -42,16 +42,11 @@ fun PedidoScreen(
     var showDireccionDialog by remember { mutableStateOf(false) }
     var showNuevaDireccionDialog by remember { mutableStateOf(false) }
 
-    // Cargar datos iniciales
-    LaunchedEffect(Unit) {
+    LaunchedEffect(purificadoraId, usuario) {
         usuario?.let {
             viewModel.cargarDirecciones(it.id)
-
-            // Cargar producto (asumiendo que hay uno activo)
-            val productos = MockData.obtenerProductosDePurificadora(purificadoraId)
-            productos.firstOrNull()?.let { prod ->
-                viewModel.cargarProducto(prod.id)
-            }
+            // Cargar el primer producto disponible de la purificadora
+            viewModel.cargarPrimerProducto(purificadoraId)
         }
     }
 

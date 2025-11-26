@@ -16,9 +16,12 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.viewmodel.compose.viewModel
 import myProyects.purificapp.data.local.MockData
+import myProyects.purificapp.data.models.DetallePedido
+import myProyects.purificapp.data.models.Direccion
 import myProyects.purificapp.data.repository.AuthRepository
 import myProyects.purificapp.data.models.Pedido
 import myProyects.purificapp.data.models.Repartidor
+import myProyects.purificapp.data.models.Usuario
 import myProyects.purificapp.presentation.viewmodels.ProveedorViewModel
 import myProyects.purificapp.presentation.viewmodels.ProveedorUiState
 
@@ -49,6 +52,11 @@ fun ProveedorScreen(
                     IconButton(onClick = { navController.navigate("gestion_productos") }) {
                         Icon(Icons.Default.Inventory, "Productos")
                     }
+
+                    IconButton(onClick = { navController.navigate("estadisticas") }) {
+                        Icon(Icons.Default.BarChart, "Estadísticas")
+                    }
+
                     IconButton(onClick = { navController.navigate("gestion_repartidores") }) {
                         Icon(Icons.Default.DirectionsCar, "Repartidores")
                     }
@@ -210,7 +218,11 @@ fun ProveedorScreen(
                                 onVerDetalle = {
                                     navController.navigate("detalle_pedido/${pedido.id}")
                                 },
-                                repartidoresDisponibles = repartidoresDisponibles
+                                repartidoresDisponibles = repartidoresDisponibles,
+                                obtenerUsuario = { id -> viewModel.obtenerUsuario(id) },
+                                obtenerDireccion = { id -> viewModel.obtenerDireccion(id) },
+                                obtenerDetalles = { id -> viewModel.obtenerDetalles(id) },
+                                contarPedidosActivos = { repartidorId -> viewModel.contarPedidosActivosRepartidor(repartidorId) } // ✅ AGREGAR
                             )
                         }
                     }
@@ -225,12 +237,17 @@ fun PedidoProveedorCard(
     pedido: Pedido,
     onAsignar: (Int) -> Unit,
     onVerDetalle: () -> Unit,
-    repartidoresDisponibles: List<Repartidor>
+    repartidoresDisponibles: List<Repartidor>,
+    obtenerUsuario: (Int) -> Usuario?,
+    obtenerDireccion: (Int) -> Direccion?,
+    obtenerDetalles: (Int) -> List<DetallePedido>,
+    contarPedidosActivos: (Int) -> Int
 ) {
-    val cliente = MockData.usuarios.find { it.id == pedido.clienteId }
-    val detalles = MockData.obtenerDetallesPedido(pedido.id)
+
+    val cliente = obtenerUsuario(pedido.clienteId)
+    val direccion = obtenerDireccion(pedido.direccionId)
+    val detalles = obtenerDetalles(pedido.id)
     val cantidadTotal = detalles.sumOf { it.cantidad }
-    val direccion = MockData.direcciones.find { it.id == pedido.direccionId }
 
     var showAsignarDialog by remember { mutableStateOf(false) }
 
@@ -254,7 +271,7 @@ fun PedidoProveedorCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                "Cliente: ${cliente?.nombre ?: "Desconocido"}",
+                "Cliente: ${cliente?.nombre ?: "Cargando..."}",
                 fontSize = 14.sp
             )
 
@@ -357,7 +374,9 @@ fun PedidoProveedorCard(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         repartidoresDisponibles.forEach { repartidor ->
-                            val usuario = MockData.usuarios.find { it.id == repartidor.usuarioId }
+                            val usuario = obtenerUsuario(repartidor.usuarioId)
+
+                            val pedidosActivos = contarPedidosActivos(repartidor.usuarioId)
 
                             Card(
                                 modifier = Modifier

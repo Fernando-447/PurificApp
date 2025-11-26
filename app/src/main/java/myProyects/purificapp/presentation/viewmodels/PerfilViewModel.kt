@@ -111,8 +111,8 @@ class PerfilViewModel(
 
             // Validaciones
             when {
-                passwordActual != usuarioActual.password -> {
-                    _uiState.value = PerfilUiState.Error("Contraseña actual incorrecta")
+                passwordActual.isEmpty() -> {
+                    _uiState.value = PerfilUiState.Error("Ingresa la contraseña actual")
                     return@launch
                 }
                 passwordNuevo.length < 6 -> {
@@ -130,15 +130,17 @@ class PerfilViewModel(
             try {
                 kotlinx.coroutines.delay(300)
 
-                val usuarioActualizado = usuarioActual.copy(password = passwordNuevo)
-
-                val success = authRepository.updateUser(usuarioActualizado)
+                // Usar la API en lugar de comparar localmente
+                val success = authRepository.cambiarPassword(
+                    usuarioActual.id,
+                    passwordActual,
+                    passwordNuevo
+                )
 
                 if (success) {
-                    _usuario.value = usuarioActualizado
                     _uiState.value = PerfilUiState.PasswordChanged("Contraseña actualizada correctamente")
                 } else {
-                    _uiState.value = PerfilUiState.Error("Error al cambiar contraseña")
+                    _uiState.value = PerfilUiState.Error("Contraseña actual incorrecta")
                 }
 
             } catch (e: Exception) {

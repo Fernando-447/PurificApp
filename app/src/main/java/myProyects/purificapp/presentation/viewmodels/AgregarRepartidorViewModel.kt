@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import myProyects.purificapp.data.local.MockData
 import myProyects.purificapp.data.models.Repartidor
 import myProyects.purificapp.data.models.Usuario
 import myProyects.purificapp.data.repository.AuthRepository
@@ -69,7 +68,8 @@ class AgregarRepartidorViewModel(
                     _uiState.value = RepartidorFormUiState.Error("Selecciona una zona")
                     return@launch
                 }
-                MockData.usuarios.any { it.email == email } -> {
+                // ✅ CAMBIADO: Usar authRepository en lugar de MockData
+                authRepository.existeUsuarioPorEmail(email) -> {
                     _uiState.value = RepartidorFormUiState.Error("El correo ya está registrado")
                     return@launch
                 }
@@ -87,7 +87,7 @@ class AgregarRepartidorViewModel(
                     return@launch
                 }
 
-                // Crear usuario
+                // Crear usuario repartidor
                 val nuevoUsuario = Usuario(
                     nombre = nombre,
                     email = email,
@@ -97,12 +97,22 @@ class AgregarRepartidorViewModel(
                     fechaRegistro = SimpleDateFormat("yyyy-MM-dd").format(Date())
                 )
 
-                authRepository.register(nuevoUsuario)
+                val registroExitoso = authRepository.register(nuevoUsuario)
 
-                // Obtener el ID del usuario recién creado
-                val usuarioCreado = MockData.usuarios.last()
+                if (!registroExitoso) {
+                    _uiState.value = RepartidorFormUiState.Error("Error al crear usuario")
+                    return@launch
+                }
 
-                // Crear repartidor
+                // ✅ CAMBIADO: Obtener el usuario por email
+                val usuarioCreado = authRepository.obtenerUsuarioPorEmail(email)
+
+                if (usuarioCreado == null) {
+                    _uiState.value = RepartidorFormUiState.Error("Error al recuperar usuario creado")
+                    return@launch
+                }
+
+                // Crear registro de repartidor
                 val nuevoRepartidor = Repartidor(
                     usuarioId = usuarioCreado.id,
                     purificadoraId = purificadora.id,

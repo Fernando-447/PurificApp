@@ -9,10 +9,12 @@ import kotlinx.coroutines.launch
 import myProyects.purificapp.data.repository.DireccionRepository
 import myProyects.purificapp.data.repository.PedidoRepository
 import myProyects.purificapp.data.repository.ProductoRepository
+import myProyects.purificapp.data.repository.PurificadoraRepository // ✅ AGREGAR
 import myProyects.purificapp.data.models.Direccion
 import myProyects.purificapp.data.models.DetallePedido
 import myProyects.purificapp.data.models.Pedido
 import myProyects.purificapp.data.models.Producto
+import myProyects.purificapp.data.models.Purificadora // ✅ AGREGAR
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -22,7 +24,8 @@ import java.util.Date
 class PedidoViewModel(
     private val pedidoRepository: PedidoRepository = PedidoRepository(),
     private val productoRepository: ProductoRepository = ProductoRepository(),
-    private val direccionRepository: DireccionRepository = DireccionRepository()
+    private val direccionRepository: DireccionRepository = DireccionRepository(),
+    private val purificadoraRepository: PurificadoraRepository = PurificadoraRepository() // ✅ AGREGAR
 ) : ViewModel() {
 
     // Estado de UI
@@ -40,6 +43,10 @@ class PedidoViewModel(
     // Producto actual
     private val _producto = MutableStateFlow<Producto?>(null)
     val producto: StateFlow<Producto?> = _producto.asStateFlow()
+
+    // ✅ NUEVO: Purificadora actual
+    private val _purificadora = MutableStateFlow<Purificadora?>(null)
+    val purificadora: StateFlow<Purificadora?> = _purificadora.asStateFlow()
 
     /**
      * Carga las direcciones del usuario
@@ -61,6 +68,30 @@ class PedidoViewModel(
     fun cargarProducto(productoId: Int) {
         viewModelScope.launch {
             _producto.value = productoRepository.obtenerProducto(productoId)
+        }
+    }
+
+    /**
+     * ✅ NUEVO: Carga el primer producto activo de una purificadora
+     */
+    fun cargarPrimerProducto(purificadoraId: Int) {
+        viewModelScope.launch {
+            try {
+                // Cargar purificadora
+                _purificadora.value = purificadoraRepository.obtenerPurificadora(purificadoraId)
+
+                // Cargar productos
+                val productos = productoRepository.obtenerProductosPorPurificadora(purificadoraId)
+                val primerProducto = productos.firstOrNull { it.activo && it.stock > 0 }
+
+                if (primerProducto != null) {
+                    _producto.value = primerProducto
+                } else {
+                    _uiState.value = PedidoUiState.Error("No hay productos disponibles en este momento")
+                }
+            } catch (e: Exception) {
+                _uiState.value = PedidoUiState.Error("Error al cargar productos: ${e.message}")
+            }
         }
     }
 
@@ -159,8 +190,8 @@ class PedidoViewModel(
                 usuarioId = usuarioId,
                 calleNumero = calleNumero,
                 colonia = colonia,
-                ciudad = "Leon",
-                codigoPostal = "37000",
+                ciudad = "Dolores Hidalgo", // ✅ Ajustado
+                codigoPostal = "37800",
                 esPrincipal = _direcciones.value.isEmpty()
             )
 

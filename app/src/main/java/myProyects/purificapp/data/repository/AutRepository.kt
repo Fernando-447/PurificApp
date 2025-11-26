@@ -101,4 +101,31 @@ class AuthRepository {
             false
         }
     }
+
+    /**
+     * Cambiar contraseña
+     */
+    suspend fun cambiarPassword(usuarioId: Int, passwordActual: String, passwordNuevo: String): Boolean {
+        return try {
+            val body = mapOf(
+                "passwordActual" to passwordActual,
+                "passwordNuevo" to passwordNuevo
+            )
+
+            val response = apiService.cambiarPassword(usuarioId, body)
+
+            if (response.isSuccessful && response.body()?.success == true) {
+                // Actualizar el usuario en memoria local
+                MockData.usuarioActual?.let { usuario ->
+                    MockData.usuarioActual = usuario.copy(password = passwordNuevo)
+                }
+                true
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
 }

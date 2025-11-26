@@ -49,7 +49,6 @@ fun PurificAppNavigation() {
         }
 
         // ========== RUTAS DE CLIENTE (Protegidas) ==========
-
         composable("seleccionar_purificadora") {
             RequireCliente(navController) {
                 SeleccionarPurificadoraScreen(navController)
@@ -129,6 +128,12 @@ fun PurificAppNavigation() {
         composable("proveedor") {
             RequireProveedor(navController) {
                 ProveedorScreen(navController)
+            }
+        }
+
+        composable("estadisticas") {
+            RequireProveedor(navController) {
+                EstadisticasScreen(navController)
             }
         }
 

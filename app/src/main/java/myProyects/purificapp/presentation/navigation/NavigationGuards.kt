@@ -1,14 +1,15 @@
-// navigation/NavigationGuards.kt
 package myProyects.purificapp.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavController
-import myProyects.purificapp.data.local.MockData
 import myProyects.purificapp.data.models.Usuario
+import myProyects.purificapp.data.repository.AuthRepository
+import myProyects.purificapp.data.repository.PurificadoraRepository
 
 /**
  * Navigation Guards - Verifican permisos antes de acceder a rutas
+ * ACTUALIZADO: Ya no usa MockData, usa Repositories
  */
 
 /**
@@ -17,13 +18,13 @@ import myProyects.purificapp.data.models.Usuario
 @Composable
 fun RequireAuth(
     navController: NavController,
+    authRepository: AuthRepository = AuthRepository(),
     content: @Composable () -> Unit
 ) {
-    val usuario = MockData.usuarioActual
+    val usuario = authRepository.getCurrentUser()
 
     LaunchedEffect(usuario) {
         if (usuario == null) {
-            // Si no hay usuario, redirigir a login
             navController.navigate("welcome") {
                 popUpTo("welcome") { inclusive = true }
             }
@@ -41,9 +42,10 @@ fun RequireAuth(
 @Composable
 fun RequireCliente(
     navController: NavController,
+    authRepository: AuthRepository = AuthRepository(),
     content: @Composable () -> Unit
 ) {
-    val usuario = MockData.usuarioActual
+    val usuario = authRepository.getCurrentUser()
 
     LaunchedEffect(usuario) {
         when {
@@ -53,8 +55,7 @@ fun RequireCliente(
                 }
             }
             usuario.tipoUsuario != "cliente" -> {
-                // Si no es cliente, redirigir a su panel correspondiente
-                redirectToCorrectPanel(navController, usuario)
+                redirectToCorrectPanel(navController, usuario, authRepository)
             }
         }
     }
@@ -70,9 +71,10 @@ fun RequireCliente(
 @Composable
 fun RequireProveedor(
     navController: NavController,
+    authRepository: AuthRepository = AuthRepository(),
     content: @Composable () -> Unit
 ) {
-    val usuario = MockData.usuarioActual
+    val usuario = authRepository.getCurrentUser()
 
     LaunchedEffect(usuario) {
         when {
@@ -82,7 +84,7 @@ fun RequireProveedor(
                 }
             }
             usuario.tipoUsuario != "proveedor" -> {
-                redirectToCorrectPanel(navController, usuario)
+                redirectToCorrectPanel(navController, usuario, authRepository)
             }
         }
     }
@@ -98,9 +100,10 @@ fun RequireProveedor(
 @Composable
 fun RequireRepartidor(
     navController: NavController,
+    authRepository: AuthRepository = AuthRepository(),
     content: @Composable () -> Unit
 ) {
-    val usuario = MockData.usuarioActual
+    val usuario = authRepository.getCurrentUser()
 
     LaunchedEffect(usuario) {
         when {
@@ -110,7 +113,7 @@ fun RequireRepartidor(
                 }
             }
             usuario.tipoUsuario != "repartidor" -> {
-                redirectToCorrectPanel(navController, usuario)
+                redirectToCorrectPanel(navController, usuario, authRepository)
             }
         }
     }
@@ -123,10 +126,16 @@ fun RequireRepartidor(
 /**
  * Redirige al usuario a su panel correspondiente
  */
-private fun redirectToCorrectPanel(navController: NavController, usuario: Usuario) {
+private fun redirectToCorrectPanel(
+    navController: NavController,
+    usuario: Usuario,
+    authRepository: AuthRepository = AuthRepository()
+) {
+    val purificadoraRepository = PurificadoraRepository()
+
     when (usuario.tipoUsuario) {
         "cliente" -> {
-            val purificadoraId = MockData.purificadoraSeleccionada
+            val purificadoraId = purificadoraRepository.obtenerPurificadoraSeleccionada()
             if (purificadoraId != null) {
                 navController.navigate("catalogo/$purificadoraId") {
                     popUpTo("catalogo/$purificadoraId") { inclusive = true }
@@ -149,19 +158,3 @@ private fun redirectToCorrectPanel(navController: NavController, usuario: Usuari
         }
     }
 }
-
-/**
- * EJEMPLO DE USO EN MainActivity.kt:
- *
- * // ❌ ANTES (sin protección):
- * composable("proveedor") {
- *     ProveedorScreen(navController)
- * }
- *
- * // ✅ DESPUÉS (con protección):
- * composable("proveedor") {
- *     RequireProveedor(navController) {
- *         ProveedorScreen(navController)
- *     }
- * }
- */
