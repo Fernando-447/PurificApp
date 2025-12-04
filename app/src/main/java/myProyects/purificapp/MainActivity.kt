@@ -17,6 +17,10 @@ import myProyects.purificapp.presentation.navigation.RequireRepartidor
 import myProyects.purificapp.presentation.screens.*
 import myProyects.purificapp.ui.theme.PurificAppTheme
 
+/**
+ * Actividad principal de la aplicación PurificApp.
+ * Configura el tema y el host de navegación.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,6 +32,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Define el grafo de navegación de la aplicación.
+ * Gestiona las rutas públicas, de cliente, proveedor y repartidor.
+ */
 @Preview
 @Composable
 fun PurificAppNavigation() {
@@ -177,6 +185,18 @@ fun PurificAppNavigation() {
             RequireRepartidor(navController) {
                 RepartidorScreen(navController)
             }
+        }
+
+        composable(
+            route = "editar_repartidor/{repartidorId}/{usuarioId}",
+            arguments = listOf(
+                navArgument("repartidorId") { type = NavType.IntType },
+                navArgument("usuarioId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val repartidorId = backStackEntry.arguments?.getInt("repartidorId") ?: 0
+            val usuarioId = backStackEntry.arguments?.getInt("usuarioId") ?: 0
+            EditarRepartidorScreen(navController, repartidorId, usuarioId)
         }
 
         // ========== RUTAS COMPARTIDAS (Requieren autenticación) ==========

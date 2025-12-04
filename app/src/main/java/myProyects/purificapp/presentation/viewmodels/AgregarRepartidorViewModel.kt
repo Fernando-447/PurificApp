@@ -8,17 +8,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import myProyects.purificapp.data.models.Repartidor
 import myProyects.purificapp.data.models.Usuario
 import myProyects.purificapp.data.repository.AuthRepository
 import myProyects.purificapp.data.repository.PurificadoraRepository
-import myProyects.purificapp.data.repository.RepartidorRepository
 import java.text.SimpleDateFormat
 import java.util.Date
 
 class AgregarRepartidorViewModel(
     private val authRepository: AuthRepository = AuthRepository(),
-    private val repartidorRepository: RepartidorRepository = RepartidorRepository(),
     private val purificadoraRepository: PurificadoraRepository = PurificadoraRepository()
 ) : ViewModel() {
 
@@ -68,7 +65,6 @@ class AgregarRepartidorViewModel(
                     _uiState.value = RepartidorFormUiState.Error("Selecciona una zona")
                     return@launch
                 }
-                // ✅ CAMBIADO: Usar authRepository en lugar de MockData
                 authRepository.existeUsuarioPorEmail(email) -> {
                     _uiState.value = RepartidorFormUiState.Error("El correo ya está registrado")
                     return@launch
@@ -104,25 +100,8 @@ class AgregarRepartidorViewModel(
                     return@launch
                 }
 
-                // ✅ CAMBIADO: Obtener el usuario por email
-                val usuarioCreado = authRepository.obtenerUsuarioPorEmail(email)
-
-                if (usuarioCreado == null) {
-                    _uiState.value = RepartidorFormUiState.Error("Error al recuperar usuario creado")
-                    return@launch
-                }
-
-                // Crear registro de repartidor
-                val nuevoRepartidor = Repartidor(
-                    usuarioId = usuarioCreado.id,
-                    purificadoraId = purificadora.id,
-                    zonaAsignada = zonaAsignada,
-                    disponible = true,
-                    pedidosCompletados = 0
-                )
-
-                repartidorRepository.crearRepartidor(nuevoRepartidor)
-
+                // ✅ El backend (AuthService.register) ya creó el repartidor automáticamente
+                // cuando detectó tipoUsuario = "repartidor"
                 _uiState.value = RepartidorFormUiState.Success
 
             } catch (e: Exception) {

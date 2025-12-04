@@ -96,6 +96,64 @@ class RepartidorRepository {
             disponible = repartidor.disponible
         )
     }
+
+    suspend fun actualizarRepartidor(
+        id: Int,
+        nombre: String,
+        telefono: String,
+        zonaAsignada: String,
+        email: String,
+        password: String? = null
+    ): Result<String> {
+        return try {
+            val body = mutableMapOf(
+                "nombre" to nombre,
+                "telefono" to telefono,
+                "zonaAsignada" to zonaAsignada,
+                "email" to email
+            )
+
+            // Solo incluir password si tiene valor
+            if (!password.isNullOrEmpty()) {
+                body["password"] = password
+            }
+
+            val response = apiService.actualizarRepartidor(id, body)
+
+            if (response.isSuccessful) {
+                val result = response.body()
+                if (result?.get("success") == "true") {
+                    Result.success(result["message"] ?: "Repartidor actualizado")
+                } else {
+                    Result.failure(Exception(result?.get("error") ?: "Error al actualizar"))
+                }
+            } else {
+                Result.failure(Exception("Error ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.failure(e)
+        }
+    }
+    suspend fun eliminarRepartidor(id: Int): Result<String> {
+        return try {
+            val response = apiService.eliminarRepartidor(id)
+
+            if (response.isSuccessful) {
+                val result = response.body()
+                if (result?.get("success") == "true") {
+                    Result.success(result["message"] ?: "Repartidor eliminado")
+                } else {
+                    Result.failure(Exception(result?.get("error") ?: "Error al eliminar"))
+                }
+            } else {
+                Result.failure(Exception("Error ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.failure(e)
+        }
+    }
 }
 
 data class RepartidorEstadisticas(

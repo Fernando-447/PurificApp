@@ -128,6 +128,12 @@ interface ApiService {
         @Body body: Map<String, String>
     ): Response<ApiResponse<Unit>>
 
+    @PATCH("pedidos/{id}/cancelar")
+    suspend fun cancelarPedido(
+        @Path("id") id: Int,
+        @Body body: Map<String, String>
+    ): Response<Map<String, Any>>
+
     // ========== PURIFICADORAS ==========
 
     @GET("purificadoras")
@@ -139,20 +145,6 @@ interface ApiService {
     @GET("purificadoras/proveedor/{id}")
     suspend fun getPurificadoraByProveedor(@Path("id") id: Int): Response<Purificadora>
 
-    // ========== REPARTIDORES ==========
-
-    @GET("repartidores/purificadora/{id}")
-    suspend fun getRepartidoresByPurificadora(@Path("id") id: Int): Response<List<Repartidor>>
-
-    @GET("repartidores/purificadora/{id}/disponibles")
-    suspend fun getRepartidoresDisponibles(@Path("id") id: Int): Response<List<Repartidor>>
-
-    @GET("repartidores/{id}")
-    suspend fun getRepartidor(@Path("id") id: Int): Response<Repartidor>
-
-    @GET("repartidores/usuario/{id}")
-    suspend fun getRepartidorByUsuario(@Path("id") id: Int): Response<Repartidor>
-
     // ========== ESTADÍSTICAS ==========
 
     @GET("estadisticas/purificadora/{id}")
@@ -160,6 +152,23 @@ interface ApiService {
 
     @GET("estadisticas/repartidores/{purificadoraId}")
     suspend fun getRendimientoRepartidores(@Path("purificadoraId") id: Int): Response<List<RepartidorRendimiento>>
+
+    // ========== REPARTIDORES ==========
+    @GET("repartidores/purificadora/{id}")
+    suspend fun getRepartidoresByPurificadora(@Path("id") id: Int): Response<List<Repartidor>>
+    @GET("repartidores/purificadora/{id}/disponibles")
+    suspend fun getRepartidoresDisponibles(@Path("id") id: Int): Response<List<Repartidor>>
+    @GET("repartidores/{id}")
+    suspend fun getRepartidor(@Path("id") id: Int): Response<Repartidor>
+    @GET("repartidores/usuario/{id}")
+    suspend fun getRepartidorByUsuario(@Path("id") id: Int): Response<Repartidor>
+    @PUT("repartidores/{id}")
+    suspend fun actualizarRepartidor(
+        @Path("id") id: Int,
+        @Body body: Map<String, String>
+    ): Response<Map<String, String>>
+    @DELETE("repartidores/{id}")
+    suspend fun eliminarRepartidor(@Path("id") id: Int): Response<Map<String, String>>
 }
 
 // ========== MODELOS AUXILIARES ==========

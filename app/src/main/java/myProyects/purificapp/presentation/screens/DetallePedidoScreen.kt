@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import myProyects.purificapp.data.repository.AuthRepository
+import myProyects.purificapp.presentation.viewmodels.CancelacionResult
 import myProyects.purificapp.presentation.viewmodels.DetallePedidoViewModel
 import myProyects.purificapp.presentation.viewmodels.DetallePedidoUiState
 
@@ -34,6 +35,41 @@ fun DetallePedidoScreen(
     val detalles by viewModel.detalles.collectAsState()
     val historial by viewModel.historial.collectAsState()
 
+    // Estados para cancelación
+    val cancelando by viewModel.cancelando.collectAsState()
+    val resultadoCancelacion by viewModel.resultadoCancelacion.collectAsState()
+
+    // Estados para el diálogo de cancelación
+    var showCancelarDialog by remember { mutableStateOf(false) }
+    var motivoCancelacion by remember { mutableStateOf("") }
+
+    // Snackbar para mostrar mensajes
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    // Observar resultado de cancelación
+    LaunchedEffect(resultadoCancelacion) {
+        resultadoCancelacion?.let { resultado ->
+            when (resultado) {
+                is CancelacionResult.Success -> {
+                    showCancelarDialog = false
+                    snackbarHostState.showSnackbar(
+                        message = resultado.mensaje,
+                        duration = SnackbarDuration.Short
+                    )
+                    viewModel.resetResultadoCancelacion()
+                }
+                is CancelacionResult.Error -> {
+                    snackbarHostState.showSnackbar(
+                        message = resultado.mensaje,
+                        duration = SnackbarDuration.Long
+                    )
+                    viewModel.resetResultadoCancelacion()
+                }
+            }
+        }
+    }
+
     // Obtener usuario actual
     val usuario = authRepository.getCurrentUser()
 
@@ -43,6 +79,9 @@ fun DetallePedidoScreen(
     }
 
     Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        },
         topBar = {
             TopAppBar(
                 title = { Text("Detalle del Pedido") },
@@ -405,6 +444,28 @@ fun DetallePedidoScreen(
                         }
                     }
 
+                    // ============================================
+                    // BOTÓN DE CANCELAR PEDIDO
+                    // ============================================
+                    pedido?.let { p ->
+                        // Solo mostrar si el pedido está en estado cancelable
+                        if (p.estado in listOf("Pendiente", "En proceso")) {
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            OutlinedButton(
+                                onClick = { showCancelarDialog = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error
+                                )
+                            ) {
+                                Icon(Icons.Default.Cancel, null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Cancelar Pedido")
+                            }
+                        }
+                    }
+
                     // Tiempo estimado (solo si no está entregado)
                     pedido?.let { p ->
                         if (p.estado != "Entregado") {
@@ -433,6 +494,85 @@ fun DetallePedidoScreen(
                     }
                 }
             }
+        }
+
+        // ============================================
+        // DIÁLOGO DE CANCELACIÓN
+        // ============================================
+        if (showCancelarDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!cancelando) {
+                        showCancelarDialog = false
+                    }
+                },
+                title = { Text("¿Cancelar pedido #${pedido?.id}?") },
+                text = {
+                    Column {
+                        Text(
+                            "Esta acción no se puede deshacer. El stock de los productos se restaurará automáticamente.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+
+                        Spacer(Modifier.height(16.dp))
+
+                        OutlinedTextField(
+                            value = motivoCancelacion,
+                            onValueChange = { motivoCancelacion = it },
+                            label = { Text("Motivo de cancelación") },
+                            placeholder = { Text("Ej: Cambié de opinión, Error en el pedido, etc.") },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !cancelando,
+                            singleLine = false,
+                            maxLines = 3,
+                            minLines = 2
+                        )
+
+                        if (motivoCancelacion.isEmpty()) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "El motivo es opcional pero recomendado",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            pedido?.let { p ->
+                                viewModel.cancelarPedido(
+                                    pedidoId = p.id,
+                                    motivo = motivoCancelacion.ifEmpty { "Sin motivo especificado" }
+                                )
+                            }
+                        },
+                        enabled = !cancelando,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        if (cancelando) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = MaterialTheme.colorScheme.onError,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(if (cancelando) "Cancelando..." else "Confirmar Cancelación")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showCancelarDialog = false },
+                        enabled = !cancelando
+                    ) {
+                        Text("Volver")
+                    }
+                }
+            )
         }
     }
 }

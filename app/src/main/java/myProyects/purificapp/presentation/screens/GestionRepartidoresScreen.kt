@@ -29,6 +29,14 @@ fun GestionRepartidoresScreen(
     val usuario = MockData.usuarioActual
     val repartidores by viewModel.repartidores.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    var mostrarDialogoEliminar by remember { mutableStateOf(false) }
+    var repartidorAEliminar by remember { mutableStateOf<Repartidor?>(null) }
+    val usuariosMap by viewModel.usuariosMap.collectAsState()
+
+    // Función para obtener usuario
+    val obtenerUsuario: (Int) -> Usuario? = { usuarioId ->
+        usuariosMap[usuarioId]
+    }
 
     // Cargar repartidores
     LaunchedEffect(usuario) {
@@ -141,9 +149,51 @@ fun GestionRepartidoresScreen(
                 items(repartidores) { repartidor ->
                     RepartidorCard(
                         repartidor = repartidor,
-                        obtenerUsuario = { id -> viewModel.obtenerUsuario(id) }
+                        obtenerUsuario = obtenerUsuario,
+                        onEditar = { rep ->
+                            navController.navigate(
+                                "editar_repartidor/${rep.id}/${rep.usuarioId}"
+                            )
+                        },
+                        onEliminar = { rep ->
+                            repartidorAEliminar = rep
+                            mostrarDialogoEliminar = true
+                        }
                     )
                 }
+            }
+
+            // Diálogo de confirmación
+            if (mostrarDialogoEliminar && repartidorAEliminar != null) {
+                AlertDialog(
+                    onDismissRequest = { mostrarDialogoEliminar = false },
+                    title = { Text("Eliminar Repartidor") },
+                    text = {
+                        Text("¿Estás seguro de eliminar a ${obtenerUsuario(repartidorAEliminar!!.usuarioId)?.nombre}?")
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                viewModel.eliminarRepartidor(repartidorAEliminar!!.id)
+                                mostrarDialogoEliminar = false
+                                repartidorAEliminar = null
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Text("Eliminar")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = {
+                            mostrarDialogoEliminar = false
+                            repartidorAEliminar = null
+                        }) {
+                            Text("Cancelar")
+                        }
+                    }
+                )
             }
         }
     }
@@ -152,12 +202,14 @@ fun GestionRepartidoresScreen(
 @Composable
 fun RepartidorCard(
     repartidor: Repartidor,
-    obtenerUsuario: (Int) -> Usuario?
+    obtenerUsuario: (Int) -> Usuario?,
+    onEditar: (Repartidor) -> Unit,    // NUEVO
+    onEliminar: (Repartidor) -> Unit    // NUEVO
 ) {
-    // ✅ USAR FUNCIÓN EN LUGAR DE MockData
+    // USAR FUNCIÓN EN LUGAR DE MockData
     val usuario = obtenerUsuario(repartidor.usuarioId)
 
-    // ⚠️ Esto es opcional - puedes comentarlo si no lo necesitas mostrar
+    // Esto es opcional - puedes comentarlo si no lo necesitas mostrar
     // Para obtener pedidos activos del repartidor, necesitarías cargarlos en el ViewModel
     // val pedidosActivos = viewModel.obtenerPedidosActivos(repartidor.usuarioId)
 
@@ -248,7 +300,25 @@ fun RepartidorCard(
                 }
             }
 
-            // ✅ OPCIONAL: Mostrar pedidos activos
+            // Botones de acción
+            Row {
+                IconButton(onClick = { onEditar(repartidor) }) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = "Editar",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                IconButton(onClick = { onEliminar(repartidor) }) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Eliminar",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+            // OPCIONAL: Mostrar pedidos activos
             // Si quieres mostrar esto, necesitas agregarlo al ViewModel
             /*
             if (pedidosActivos.isNotEmpty()) {

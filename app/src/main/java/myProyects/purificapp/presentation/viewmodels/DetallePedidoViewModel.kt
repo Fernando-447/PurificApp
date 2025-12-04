@@ -43,6 +43,13 @@ class DetallePedidoViewModel(
     private val _historial = MutableStateFlow<List<PedidoHistorial>>(emptyList())
     val historial: StateFlow<List<PedidoHistorial>> = _historial.asStateFlow()
 
+    // Estado de cancelación
+    private val _cancelando = MutableStateFlow(false)
+    val cancelando: StateFlow<Boolean> = _cancelando.asStateFlow()
+
+    private val _resultadoCancelacion = MutableStateFlow<CancelacionResult?>(null)
+    val resultadoCancelacion: StateFlow<CancelacionResult?> = _resultadoCancelacion.asStateFlow()
+
     /**
      * Carga todos los datos del pedido
      */
@@ -105,6 +112,46 @@ class DetallePedidoViewModel(
     fun obtenerNombreProducto(productoId: Int): String {
         return _productos.value[productoId]?.nombre ?: "Producto $productoId"
     }
+
+    /**
+     * Cancela el pedido con un motivo
+     */
+    fun cancelarPedido(pedidoId: Int, motivo: String) {
+        viewModelScope.launch {
+            _cancelando.value = true
+            _resultadoCancelacion.value = null
+
+            try {
+                val result = pedidoRepository.cancelarPedido(pedidoId, motivo)
+
+                if (result.isSuccess) {
+                    _resultadoCancelacion.value = CancelacionResult.Success(
+                        result.getOrNull() ?: "Pedido cancelado exitosamente"
+                    )
+                    // Recargar datos del pedido
+                    cargarPedido(pedidoId)
+                } else {
+                    _resultadoCancelacion.value = CancelacionResult.Error(
+                        result.exceptionOrNull()?.message ?: "Error desconocido"
+                    )
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _resultadoCancelacion.value = CancelacionResult.Error(
+                    e.message ?: "Error al cancelar pedido"
+                )
+            } finally {
+                _cancelando.value = false
+            }
+        }
+    }
+
+    /**
+     * Resetea el resultado de cancelación
+     */
+    fun resetResultadoCancelacion() {
+        _resultadoCancelacion.value = null
+    }
 }
 
 /**
@@ -114,4 +161,12 @@ sealed class DetallePedidoUiState {
     object Loading : DetallePedidoUiState()
     object Success : DetallePedidoUiState()
     data class Error(val message: String) : DetallePedidoUiState()
+}
+
+/**
+ * Resultado de la cancelación de un pedido
+ */
+sealed class CancelacionResult {
+    data class Success(val mensaje: String) : CancelacionResult()
+    data class Error(val mensaje: String) : CancelacionResult()
 }

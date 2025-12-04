@@ -162,8 +162,25 @@ class PedidoRepository {
         }
     }
 
-    suspend fun cancelarPedido(pedidoId: Int, motivo: String) {
-        actualizarEstadoPedido(pedidoId, "Cancelado", motivo)
+    suspend fun cancelarPedido(pedidoId: Int, motivo: String): Result<String> {
+        return try {
+            val body = mapOf("motivo" to motivo)
+            val response = apiService.cancelarPedido(pedidoId, body)
+
+            if (response.isSuccessful) {
+                val result = response.body()
+                if (result?.get("success") == "true") {  // Cambio aquí
+                    Result.success(result["message"] as? String ?: "Pedido cancelado exitosamente")
+                } else {
+                    Result.failure(Exception(result?.get("error") as? String ?: "Error al cancelar"))
+                }
+            } else {
+                Result.failure(Exception("Error ${response.code()}: ${response.message()}"))
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.failure(e)
+        }
     }
 
     // ========== ESTADÍSTICAS ==========
