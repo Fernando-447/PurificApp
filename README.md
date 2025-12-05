@@ -21,11 +21,186 @@ Aplicación móvil nativa Android para la venta y distribución de agua purifica
 *   **Mapas:** Google Maps SDK (si aplica)
 
 ## 📸 Capturas de Pantalla
-| Login | Home | Pedidos |
+| Login | Home Cliente | Pedidos |
 |:---:|:---:|:---:|
-| ![Login](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Pedidos](docs/screenshots/pedidos.png) |
+|<img width="263" height="579" alt="image" src="https://github.com/user-attachments/assets/129efc9b-3c8e-403a-a57f-e0b6e0d21e7a" />|<img width="261" height="574" alt="image" src="https://github.com/user-attachments/assets/5d4a1005-6f6a-4048-a13d-d0e2845985bd" />|<img width="260" height="576" alt="image" src="https://github.com/user-attachments/assets/bdffd5d0-30cd-4ebf-81ba-1268f7d201c7" />|
 
 Las capturas de pantalla del funcionamiento de la App se encuentran en la carpeta docs/screenshots.
+
+
+## 2 ejemplos de código documentado
+### Confirmación View Model
+```kotlin
+package myProyects.purificapp.presentation.viewmodels
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import myProyects.purificapp.data.models.DetallePedido
+import myProyects.purificapp.data.models.Direccion
+import myProyects.purificapp.data.models.Pedido
+import myProyects.purificapp.data.repository.DireccionRepository
+import myProyects.purificapp.data.repository.PedidoRepository
+
+/**
+ * ViewModel para la pantalla de confirmación de pedido
+ */
+class ConfirmacionViewModel(
+    private val pedidoRepository: PedidoRepository = PedidoRepository(),
+    private val direccionRepository: DireccionRepository = DireccionRepository()
+) : ViewModel() {
+
+    // Estado de carga
+    private val _isLoading = MutableStateFlow(true)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    // Pedido
+    private val _pedido = MutableStateFlow<Pedido?>(null)
+    val pedido: StateFlow<Pedido?> = _pedido.asStateFlow()
+
+    // Dirección de entrega
+    private val _direccion = MutableStateFlow<Direccion?>(null)
+    val direccion: StateFlow<Direccion?> = _direccion.asStateFlow()
+
+    // Detalles del pedido
+    private val _detalles = MutableStateFlow<List<DetallePedido>>(emptyList())
+    val detalles: StateFlow<List<DetallePedido>> = _detalles.asStateFlow()
+
+    /**
+     * Carga toda la información del pedido
+     */
+    fun cargarPedido(pedidoId: Int) {
+        viewModelScope.launch {
+            _isLoading.value = true
+
+            try {
+                // Cargar pedido
+                val pedido = pedidoRepository.obtenerPedido(pedidoId)
+                _pedido.value = pedido
+
+                if (pedido != null) {
+                    // Cargar dirección
+                    val direccion = direccionRepository.obtenerDireccion(pedido.direccionId)
+                    _direccion.value = direccion
+
+                    // Cargar detalles
+                    val detalles = pedidoRepository.obtenerDetallesPedido(pedidoId)
+                    _detalles.value = detalles
+                }
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    /**
+     * Calcula la cantidad total de productos
+     */
+    fun getCantidadTotal(): Int {
+        return _detalles.value.sumOf { it.cantidad }
+    }
+}
+```
+
+### Historial View Model
+```kotlin
+package myProyects.purificapp.presentation.viewmodels
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import myProyects.purificapp.data.local.MockData
+import myProyects.purificapp.data.models.Pedido
+import myProyects.purificapp.data.models.Usuario
+import myProyects.purificapp.data.repository.PedidoRepository
+
+class HistorialViewModel(
+    private val pedidoRepository: PedidoRepository = PedidoRepository()
+) : ViewModel() {
+
+    // Estado del usuario actual (obtenerlo de MockData por ahora)
+    private val _usuarioActual = MutableStateFlow<Usuario?>(null)
+    val usuarioActual: StateFlow<Usuario?> = _usuarioActual.asStateFlow()
+
+    // Lista de pedidos
+    private val _pedidos = MutableStateFlow<List<Pedido>>(emptyList())
+    val pedidos: StateFlow<List<Pedido>> = _pedidos.asStateFlow()
+
+    // Estado de carga
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    // Mensajes de error
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
+
+    // Purificadora seleccionada (para navegación)
+    val purificadoraSeleccionada: Int?
+        get() = MockData.purificadoraSeleccionada
+
+    init {
+        // Cargar usuario actual desde MockData al inicializar
+        _usuarioActual.value = MockData.usuarioActual
+    }
+
+    /**
+     * Establece el usuario actual manualmente
+     */
+    fun setUsuarioActual(usuario: Usuario?) {
+        _usuarioActual.value = usuario
+    }
+
+    /**
+     * Carga los pedidos del cliente desde la API
+     */
+    fun cargarPedidos(clienteId: Int) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+
+            try {
+                println("Cargando pedidos para cliente: $clienteId")
+                val pedidos = pedidoRepository.obtenerPedidosCliente(clienteId)
+                println("Recibidos ${pedidos.size} pedidos")
+
+                _pedidos.value = pedidos.sortedByDescending { it.fechaPedido }
+            } catch (e: Exception) {
+                println("Error cargando pedidos: ${e.message}")
+                e.printStackTrace()
+                _error.value = "Error al cargar pedidos: ${e.message}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    /**
+     * Recarga los pedidos
+     */
+    fun recargar(clienteId: Int) {
+        cargarPedidos(clienteId)
+    }
+}
+```
+
+ 
+## Resultado de Pruebas con usuarios:
+
+
+## Equipo de Desarrollo o creador:
+|Nombre|Correo electrónico|Número de teléfono|
+|:---:|:---:|:---:|
+|Vega Negrete Fernando|1224100720.fvn@gmail.com|4281273512|
+
 
 ## 🚀 Cómo Ejecutar
 
