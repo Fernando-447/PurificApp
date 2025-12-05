@@ -219,4 +219,7 @@ class HistorialViewModel(
 
 ## 📄 Licencia
 
-Este proyecto es para fines educativos de la asignatura Desarrollo de Aplicaciones Móviles.
+© 2024 Vega Negrete Fernando. Todos los derechos reservados.
+
+Este proyecto fue desarrollado como parte del curso de Desarrollo de Aplicaciones Móviles en la UTNG.
+El código fuente es privado y no se permite su uso, distribución o modificación sin autorización del autor.
