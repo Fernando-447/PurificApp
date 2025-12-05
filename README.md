@@ -25,8 +25,6 @@ Aplicación móvil nativa Android para la venta y distribución de agua purifica
 📸 Evidencias
 Las capturas de pantalla del funcionamiento de la App se encuentran en la carpeta docs/screenshots.
 
-*(Asegúrate de subir las imágenes correspondientes a la carpeta `docs/screenshots`)*
-
 ## 🚀 Cómo Ejecutar
 
 1.  **Clonar el repositorio:**
