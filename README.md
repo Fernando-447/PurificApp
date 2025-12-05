@@ -235,7 +235,8 @@ El código fuente es privado y no se permite su uso, distribución o modificaci�
 
 ## Todo el codigo del proyecto documentado
 
-
+MockData.kt
+```kotlin
 package myProyects.purificapp.data.local
 
 import myProyects.purificapp.data.models.Usuario
@@ -272,6 +273,7 @@ import myProyects.purificapp.data.models.Usuario
   // - Purificadoras → PurificadoraRepository
   // - Repartidores → RepartidorRepository
   }
+```
 
 package myProyects.purificapp.data.models
 
