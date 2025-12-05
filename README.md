@@ -21,8 +21,10 @@ Aplicación móvil nativa Android para la venta y distribución de agua purifica
 *   **Mapas:** Google Maps SDK (si aplica)
 
 ## 📸 Capturas de Pantalla
+| Login | Home | Pedidos |
+|:---:|:---:|:---:|
+| ![Login](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Pedidos](docs/screenshots/pedidos.png) |
 
-📸 Evidencias
 Las capturas de pantalla del funcionamiento de la App se encuentran en la carpeta docs/screenshots.
 
 ## 🚀 Cómo Ejecutar
