@@ -22,9 +22,8 @@ Aplicación móvil nativa Android para la venta y distribución de agua purifica
 
 ## 📸 Capturas de Pantalla
 
-| Login | Home | Pedidos |
-|:---:|:---:|:---:|
-| ![Login](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Pedidos](docs/screenshots/pedidos.png) |
+📸 Evidencias
+Las capturas de pantalla del funcionamiento de la App se encuentran en la carpeta docs/screenshots.
 
 *(Asegúrate de subir las imágenes correspondientes a la carpeta `docs/screenshots`)*
 
