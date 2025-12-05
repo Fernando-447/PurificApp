@@ -194,6 +194,14 @@ class HistorialViewModel(
 
  
 ## Resultado de Pruebas con usuarios:
+Se observa una alta satisfacción por parte de los usuarios.
+
+<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153446" src="https://github.com/user-attachments/assets/550f8c36-edd2-47fd-a60e-aef00e319376" />
+<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153402" src="https://github.com/user-attachments/assets/f61eb9f5-8e59-4dd4-9248-e2bf8ebb262f" />
+<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153346" src="https://github.com/user-attachments/assets/d4e29d4a-e12a-4c29-9890-9637b9314320" />
+<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153252" src="https://github.com/user-attachments/assets/0f7e8bd0-8b7c-4e59-ad65-869763d73c28" />
+<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153229" src="https://github.com/user-attachments/assets/34cbf752-bc11-481c-bcfa-1b46d0d82e57" />
+<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153514" src="https://github.com/user-attachments/assets/dc466b13-0437-4dd7-8729-89a84463c023" />
 
 
 ## Equipo de Desarrollo o creador:
