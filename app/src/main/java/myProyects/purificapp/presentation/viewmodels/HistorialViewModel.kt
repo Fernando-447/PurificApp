@@ -58,11 +58,11 @@ class HistorialViewModel(
             try {
                 println("🔍 Cargando pedidos para cliente: $clienteId")
                 val pedidos = pedidoRepository.obtenerPedidosCliente(clienteId)
-                println("✅ Recibidos ${pedidos.size} pedidos")
+                println("Recibidos ${pedidos.size} pedidos")
 
                 _pedidos.value = pedidos.sortedByDescending { it.fechaPedido }
             } catch (e: Exception) {
-                println("❌ Error cargando pedidos: ${e.message}")
+                println("Error cargando pedidos: ${e.message}")
                 e.printStackTrace()
                 _error.value = "Error al cargar pedidos: ${e.message}"
             } finally {
