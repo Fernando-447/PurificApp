@@ -1,4 +1,4 @@
-# 💧 PurificApp — Water Delivery App for Android
+# PurificApp — Water Delivery App for Android
 
 Native Android app for ordering and delivering purified water. Customers order from the water company they prefer, providers manage their products and delivery drivers, and drivers complete deliveries — all from one app with a dedicated experience for each role.
 
@@ -11,9 +11,9 @@ Native Android app for ordering and delivering purified water. Customers order f
 
 ---
 
-## ✨ Features by role
+## Features by role
 
-### 👤 Customer
+### Customer
 - Sign up / log in
 - Choose a water company (rating, opening hours, coverage area)
 - Browse the product catalog with prices and stock
@@ -22,21 +22,21 @@ Native Android app for ordering and delivering purified water. Customers order f
 - Manage multiple delivery addresses (set a primary one)
 - Edit profile and change password
 
-### 🏪 Provider (water company)
+### Provider (water company)
 - Dashboard with pending orders and available drivers
 - Assign orders to delivery drivers
 - Product management: create, edit, hide/show and delete products, with stock control
 - Driver management: create driver accounts, assign delivery zones, edit and remove drivers
 - Statistics: total sales, delivered orders, unique customers, average ticket, order status breakdown, best-selling products and driver performance
 
-### 🚚 Delivery driver
+### Delivery driver
 - Delivery queue with assigned orders
 - Order detail with customer info, address and references
 - Confirm deliveries in one tap
 
 ---
 
-## 📸 Screenshots
+## Screenshots
 
 ### Customer
 | Welcome | Choose company | Catalog | New order |
@@ -61,7 +61,7 @@ More screenshots in [`docs/screenshots`](docs/screenshots).
 
 ---
 
-## 🛠️ Tech stack
+## Tech stack
 
 | Area | Technology |
 |---|---|
@@ -74,7 +74,7 @@ More screenshots in [`docs/screenshots`](docs/screenshots).
 | UX | Loading skeletons (shimmer), form validation, confirmation dialogs |
 | Build | Gradle (Kotlin DSL), version catalog |
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 app/src/main/java/myProyects/purificapp/
@@ -94,7 +94,7 @@ Each role only reaches its own screens: navigation guards check the logged-in us
 
 ---
 
-## 🧪 User testing
+## User testing
 
 The app was tested with real users. Survey results showed high satisfaction:
 
@@ -107,7 +107,7 @@ The app was tested with real users. Survey results showed high satisfaction:
 
 ---
 
-## 🚀 Getting started
+## Getting started
 
 1. **Run the backend** — follow the setup in [PurificApp-API](https://github.com/Fernando-447/PurificApp-API).
 2. **Clone this repository** and open it in Android Studio:
@@ -121,13 +121,13 @@ The app was tested with real users. Survey results showed high satisfaction:
 
 ---
 
-## 👨‍💻 Author
+## Author
 
 **Fernando Vega Negrete** — sole developer (UI, architecture and API integration).
 Developed for the Mobile App Development course at Universidad Tecnológica del Norte de Guanajuato (UTNG).
 
 [GitHub](https://github.com/Fernando-447) · [LinkedIn](https://www.linkedin.com/in/fernando-vega-negrete)
 
-## 📄 License
+## License
 
 © 2025 Fernando Vega Negrete. All rights reserved. The source code is published for portfolio purposes only; see [LICENSE](LICENSE).
