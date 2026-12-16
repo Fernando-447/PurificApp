@@ -1,62 +1,133 @@
-# PurificApp - Aplicación Móvil
+# 💧 PurificApp — Water Delivery App for Android
 
-Aplicación móvil nativa Android para la venta y distribución de agua purificada. Permite a los usuarios realizar pedidos, rastrear repartidores y gestionar sus direcciones, mientras ofrece a los administradores y repartidores herramientas para gestionar el negocio.
+Native Android app for ordering and delivering purified water. Customers order from the water company they prefer, providers manage their products and delivery drivers, and drivers complete deliveries — all from one app with a dedicated experience for each role.
 
-## 📱 Características
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
+![Android](https://img.shields.io/badge/Android-SDK%2036-3DDC84?logo=android&logoColor=white)
+![Architecture](https://img.shields.io/badge/Architecture-MVVM-blue)
 
-*   **Login y Registro:** Acceso seguro para clientes y personal.
-*   **Catálogo de Productos:** Visualización de garrafones y accesorios disponibles.
-*   **Carrito de Compras:** Gestión de pedidos simple e intuitiva.
-*   **Rastreo de Pedidos:** Estado del pedido en tiempo real.
-*   **Gestión de Direcciones:** Guardado de múltiples direcciones de entrega.
-*   **Perfil de Usuario:** Administración de datos personales.
+> Backend: this app consumes the [PurificApp REST API](https://github.com/Fernando-447/PurificApp-API) (Kotlin + Ktor + MySQL).
 
-## 🛠️ Tecnologías
+---
 
-*   **Lenguaje:** Kotlin
-*   **UI Toolkit:** Jetpack Compose
-*   **Arquitectura:** MVVM (Model-View-ViewModel)
-*   **Networking:** Retrofit
-*   **Inyección de Dependencias:** Hilt (si aplica) / Manual
-*   **Mapas:** Google Maps SDK (si aplica)
+## ✨ Features by role
 
-## 📸 Capturas de Pantalla
-| Login | Home Cliente | Pedidos |
+### 👤 Customer
+- Sign up / log in
+- Choose a water company (rating, opening hours, coverage area)
+- Browse the product catalog with prices and stock
+- Place orders with a saved delivery address and delivery notes
+- Track order status (*Pending → In progress → Delivered*) and view order history
+- Manage multiple delivery addresses (set a primary one)
+- Edit profile and change password
+
+### 🏪 Provider (water company)
+- Dashboard with pending orders and available drivers
+- Assign orders to delivery drivers
+- Product management: create, edit, hide/show and delete products, with stock control
+- Driver management: create driver accounts, assign delivery zones, edit and remove drivers
+- Statistics: total sales, delivered orders, unique customers, average ticket, order status breakdown, best-selling products and driver performance
+
+### 🚚 Delivery driver
+- Delivery queue with assigned orders
+- Order detail with customer info, address and references
+- Confirm deliveries in one tap
+
+---
+
+## 📸 Screenshots
+
+### Customer
+| Welcome | Choose company | Catalog | New order |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/customer/01-welcome.png" width="190"> | <img src="docs/screenshots/customer/03-select-company.png" width="190"> | <img src="docs/screenshots/customer/04-catalog.png" width="190"> | <img src="docs/screenshots/customer/05-new-order.png" width="190"> |
+
+| Order confirmed | Order history | Addresses | Order detail |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/customer/06-order-confirmed.png" width="190"> | <img src="docs/screenshots/customer/07-order-history.png" width="190"> | <img src="docs/screenshots/customer/11-addresses.png" width="190"> | <img src="docs/screenshots/customer/12-order-detail.png" width="190"> |
+
+### Provider
+| Dashboard | Products | Statistics | Drivers |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/provider/01-dashboard.png" width="190"> | <img src="docs/screenshots/provider/02-products.png" width="190"> | <img src="docs/screenshots/provider/05-statistics.png" width="190"> | <img src="docs/screenshots/provider/06-drivers.png" width="190"> |
+
+### Delivery driver
+| Deliveries | Order detail | Confirm delivery |
 |:---:|:---:|:---:|
-|<img width="263" height="579" alt="image" src="https://github.com/user-attachments/assets/129efc9b-3c8e-403a-a57f-e0b6e0d21e7a" />|<img width="261" height="574" alt="image" src="https://github.com/user-attachments/assets/5d4a1005-6f6a-4048-a13d-d0e2845985bd" />|<img width="260" height="576" alt="image" src="https://github.com/user-attachments/assets/bdffd5d0-30cd-4ebf-81ba-1268f7d201c7" />|
+| <img src="docs/screenshots/driver/01-deliveries.png" width="190"> | <img src="docs/screenshots/driver/02-order-detail.png" width="190"> | <img src="docs/screenshots/driver/03-confirm-delivery.png" width="190"> |
 
-Las capturas de pantalla del funcionamiento de la App se encuentran en la carpeta docs/screenshots.
+More screenshots in [`docs/screenshots`](docs/screenshots).
 
- 
-## Resultado de Pruebas con usuarios:
-Se observa una alta satisfacción por parte de los usuarios.
+---
 
-<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153446" src="https://github.com/user-attachments/assets/550f8c36-edd2-47fd-a60e-aef00e319376" />
-<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153402" src="https://github.com/user-attachments/assets/f61eb9f5-8e59-4dd4-9248-e2bf8ebb262f" />
-<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153346" src="https://github.com/user-attachments/assets/d4e29d4a-e12a-4c29-9890-9637b9314320" />
-<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153252" src="https://github.com/user-attachments/assets/0f7e8bd0-8b7c-4e59-ad65-869763d73c28" />
-<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153229" src="https://github.com/user-attachments/assets/34cbf752-bc11-481c-bcfa-1b46d0d82e57" />
-<img width="600" height="200" alt="Captura de pantalla 2025-12-05 153514" src="https://github.com/user-attachments/assets/dc466b13-0437-4dd7-8729-89a84463c023" />
+## 🛠️ Tech stack
 
+| Area | Technology |
+|---|---|
+| Language | Kotlin 2.0 |
+| UI | Jetpack Compose, Material 3, Material Icons Extended |
+| Architecture | MVVM (Screens → ViewModels → Repositories → API) |
+| Navigation | Navigation Compose with role-based navigation guards |
+| Networking | Retrofit 2, Gson, OkHttp logging interceptor |
+| Async | Kotlin Coroutines, StateFlow |
+| UX | Loading skeletons (shimmer), form validation, confirmation dialogs |
+| Build | Gradle (Kotlin DSL), version catalog |
 
-## 🚀 Cómo Ejecutar
+## 🏗️ Architecture
 
-1.  **Clonar el repositorio:**
-    ```bash
-    git clone https://github.com/tu-usuario/PurificApp.git
-    ```
-2.  **Abrir en Android Studio:**
-    Selecciona la carpeta raíz del proyecto.
-3.  **Configurar API URL:**
-    Si usas un dispositivo físico, asegúrate de que la URL base de Retrofit apunte a tu servidor local (IP) o a tu túnel de **Ngrok** (ej. `https://tu-url.ngrok-free.app`).
-4.  **Sincronizar Gradle:**
-    Espera a que se descarguen las dependencias.
-4.  **Ejecutar:**
-    Conecta un dispositivo físico o inicia un emulador y presiona "Run".
+```
+app/src/main/java/myProyects/purificapp/
+├── data/
+│   ├── models/          # Data classes (Order, Product, Address, Driver, User...)
+│   ├── remote/          # Retrofit client + ApiService (40 endpoints)
+│   └── repository/      # 8 repositories: single source of data for each feature
+├── presentation/
+│   ├── screens/         # 22 Compose screens
+│   ├── viewmodels/      # 18 ViewModels exposing UI state
+│   ├── navigation/      # Role guards: customer / provider / driver
+│   └── components/      # Reusable UI (shimmer loaders)
+└── ui/theme/            # Colors, typography, Material 3 theme
+```
 
-## 📄 Licencia
+Each role only reaches its own screens: navigation guards check the logged-in user and redirect to the correct panel.
 
-© 2026 Vega Negrete Fernando. Todos los derechos reservados.
+---
 
-Este proyecto fue desarrollado como parte del curso de Desarrollo de Aplicaciones Móviles en la UTNG.
-El código fuente es privado y no se permite su uso, distribución o modificación sin autorización del autor.
+## 🧪 User testing
+
+The app was tested with real users. Survey results showed high satisfaction:
+
+<img width="600" alt="User testing results 1" src="https://github.com/user-attachments/assets/550f8c36-edd2-47fd-a60e-aef00e319376" />
+<img width="600" alt="User testing results 2" src="https://github.com/user-attachments/assets/f61eb9f5-8e59-4dd4-9248-e2bf8ebb262f" />
+<img width="600" alt="User testing results 3" src="https://github.com/user-attachments/assets/d4e29d4a-e12a-4c29-9890-9637b9314320" />
+<img width="600" alt="User testing results 4" src="https://github.com/user-attachments/assets/0f7e8bd0-8b7c-4e59-ad65-869763d73c28" />
+<img width="600" alt="User testing results 5" src="https://github.com/user-attachments/assets/34cbf752-bc11-481c-bcfa-1b46d0d82e57" />
+<img width="600" alt="User testing results 6" src="https://github.com/user-attachments/assets/dc466b13-0437-4dd7-8729-89a84463c023" />
+
+---
+
+## 🚀 Getting started
+
+1. **Run the backend** — follow the setup in [PurificApp-API](https://github.com/Fernando-447/PurificApp-API).
+2. **Clone this repository** and open it in Android Studio:
+   ```bash
+   git clone https://github.com/Fernando-447/PurificApp.git
+   ```
+3. **Set the API URL** in `data/remote/RetrofitClient.kt` (`BASE_URL`):
+   - Emulator: `http://10.0.2.2:8080/api/`
+   - Physical device: your computer's local IP, or a tunnel such as ngrok (`https://your-url.ngrok-free.app/api/`)
+4. **Sync Gradle** and press **Run**.
+
+---
+
+## 👨‍💻 Author
+
+**Fernando Vega Negrete** — sole developer (UI, architecture and API integration).
+Developed for the Mobile App Development course at Universidad Tecnológica del Norte de Guanajuato (UTNG).
+
+[GitHub](https://github.com/Fernando-447) · [LinkedIn](https://www.linkedin.com/in/fernando-vega-negrete)
+
+## 📄 License
+
+© 2025 Fernando Vega Negrete. All rights reserved. The source code is published for portfolio purposes only; see [LICENSE](LICENSE).
